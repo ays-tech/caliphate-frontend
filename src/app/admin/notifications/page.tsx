@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
+import { api, getErrorMessage } from '@/lib/api';
 import { Bell, Send, Users, CheckCircle, AlertCircle, Loader2, BookOpen, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -105,8 +105,7 @@ export default function AdminNotificationsPage() {
       setForm({ title: '', message: '', url: '/' });
       loadStats();
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Failed to send notification');
+      toast.error(getErrorMessage(err, 'Failed to send notification'));
     } finally {
       setSending(false);
     }

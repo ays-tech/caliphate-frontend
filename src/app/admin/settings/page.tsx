@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { authApi } from '@/lib/api';
+import { authApi, getErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, KeyRound, User, ShieldCheck } from 'lucide-react';
 
@@ -113,12 +113,7 @@ export default function AdminSettingsPage() {
       // Sign out after password change for security
       setTimeout(() => logout(), 1800);
     } catch (err: any) {
-      const msg = err.response?.data?.message;
-      if (Array.isArray(msg)) {
-        toast.error(msg[0]);
-      } else {
-        toast.error(msg || 'Failed to change password');
-      }
+      toast.error(getErrorMessage(err, 'Failed to change password'));
     } finally {
       setSaving(false);
     }

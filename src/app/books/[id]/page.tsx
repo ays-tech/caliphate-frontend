@@ -2,18 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { booksApi } from '@/lib/api';
-import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import {
   BookMarked, Download, Eye, User, FileText,
-  Image as ImageIcon, BookOpen, ChevronRight, Sparkles
+  Image as ImageIcon, BookOpen, ChevronRight, Sparkles, Mic, Video,
 } from 'lucide-react';
 
 const FILE_ICON: Record<string, any> = {
   pdf:   { icon: FileText,  color: 'text-red-500',     bg: 'bg-red-50' },
   epub:  { icon: BookOpen,  color: 'text-blue-500',    bg: 'bg-blue-50' },
   image: { icon: ImageIcon, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  audio: { icon: Mic,       color: 'text-sky-600',     bg: 'bg-sky-50' },
+  video: { icon: Video,     color: 'text-purple-600',  bg: 'bg-purple-50' },
 };
 
 export default function BookDetailPage({ params }: { params: { id: string } }) {
@@ -21,7 +22,6 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   const [loading, setLoading] = useState(true);
   const [selectedVol, setSelectedVol] = useState<any>(null);
   const [dlLoading, setDlLoading] = useState<string | null>(null);
-  const { user } = useAuth();
 
   useEffect(() => {
     booksApi.getOne(params.id)
@@ -34,7 +34,6 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   }, [params.id]);
 
   const handleDownload = async (volId: string) => {
-    if (!user) { toast.error('Sign in to download'); return; }
     setDlLoading(volId);
     try {
       const res = await booksApi.getDownloadUrl(volId);
@@ -60,6 +59,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   );
 
   const statusStyle: Record<string, string> = {
+    DRAFT:    'bg-ink-100 text-ink-600 text-[0.7rem] font-semibold px-2.5 py-0.5 rounded-full',
     APPROVED: 'badge-approved',
     PENDING:  'badge-pending',
     REJECTED: 'badge-rejected',
@@ -195,6 +195,10 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                 style={{ height: 'min(700px, 80vh)' }}
                 title={selectedVol.title}
               />
+            ) : selectedVol.fileType === 'audio' ? (
+              <audio key={selectedVol.id} src={selectedVol.fileUrl} controls preload="metadata" className="w-full" />
+            ) : selectedVol.fileType === 'video' ? (
+              <video key={selectedVol.id} src={selectedVol.fileUrl} controls preload="metadata" className="w-full rounded-xl bg-ink-950" />
             ) : selectedVol.fileType === 'image' ? (
               <img
                 src={selectedVol.fileUrl}
@@ -206,17 +210,12 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                 <BookMarked className="w-12 h-12 mx-auto text-gold-300 mb-3 animate-float" />
                 <p className="font-display text-ink-700 text-sm mb-1">EPUB Format</p>
                 <p className="text-ink-400 font-body text-xs mb-5">Download to read in your preferred e-reader app.</p>
-                {user && (
-                  <button
-                    onClick={() => handleDownload(selectedVol.id)}
-                    className="btn-gold"
-                  >
-                    <Download className="w-4 h-4" /> Download EPUB
-                  </button>
-                )}
-                {!user && (
-                  <Link href="/auth/login" className="btn-ghost">Sign in to download</Link>
-                )}
+                <button
+                  onClick={() => handleDownload(selectedVol.id)}
+                  className="btn-gold"
+                >
+                  <Download className="w-4 h-4" /> Download EPUB
+                </button>
               </div>
             )}
           </div>

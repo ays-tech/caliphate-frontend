@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usersApi } from '@/lib/api';
+import { usersApi, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { UserCheck, UserX, Shield, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 
 const roleBadge: Record<string, string> = {
   USER:        'bg-ink-100 text-ink-600',
+  SCHOLAR:     'bg-sky-100 text-sky-700',
   ADMIN:       'bg-emerald-100 text-emerald-700',
   SUPER_ADMIN: 'bg-gold-100 text-gold-800',
 };
@@ -30,21 +31,21 @@ export default function AdminUsersPage() {
   const approve = async (id: string, name: string) => {
     setActionId(id);
     try { await usersApi.approve(id); toast.success(`${name} approved`); fetchUsers(); }
-    catch { toast.error('Failed'); } finally { setActionId(null); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
   };
 
   const promote = async (id: string, name: string) => {
     if (!confirm(`Promote ${name} to Admin?`)) return;
     setActionId(id);
     try { await usersApi.promote(id); toast.success(`${name} promoted to Admin`); fetchUsers(); }
-    catch { toast.error('Failed'); } finally { setActionId(null); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
   };
 
   const deleteUser = async (id: string, name: string) => {
     if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
     setActionId(id);
     try { await usersApi.delete(id); toast.success(`${name} deleted`); fetchUsers(); }
-    catch { toast.error('Failed'); } finally { setActionId(null); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
   };
 
   return (

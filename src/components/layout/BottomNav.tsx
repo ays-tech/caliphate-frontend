@@ -14,7 +14,7 @@ const items = [
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isScholar } = useAuth();
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
@@ -47,7 +47,7 @@ export default function BottomNav() {
           );
         })}
 
-        {/* Admin or Sign In as the 5th slot */}
+        {/* Admin, Scholar dashboard or Sign In as the 5th slot */}
         {isAdmin ? (
           <Link
             href="/admin"
@@ -64,6 +64,24 @@ export default function BottomNav() {
               isActive('/admin') ? 'text-emerald-400 font-semibold' : 'text-ink-500'
             }`}>
               Admin
+            </span>
+          </Link>
+        ) : isScholar ? (
+          <Link
+            href="/scholar/dashboard"
+            className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-all duration-200 min-w-[48px]"
+          >
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 ${
+              isActive('/scholar/dashboard')
+                ? 'bg-gradient-to-br from-emerald-500 to-emerald-800 shadow-glow-emerald scale-110'
+                : 'bg-transparent'
+            }`}>
+              <LayoutDashboard className={`w-4 h-4 ${isActive('/scholar/dashboard') ? 'text-white' : 'text-ink-400'}`} strokeWidth={2} />
+            </div>
+            <span className={`text-[10px] font-body tracking-wide ${
+              isActive('/scholar/dashboard') ? 'text-emerald-400 font-semibold' : 'text-ink-500'
+            }`}>
+              Dashboard
             </span>
           </Link>
         ) : !user ? (

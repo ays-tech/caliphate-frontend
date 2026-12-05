@@ -1,7 +1,7 @@
 import axios, { InternalAxiosRequestConfig } from 'axios';
 import Cookies from 'js-cookie';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export const api = axios.create({ baseURL: `${API_URL}/api` });
 
@@ -14,14 +14,30 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && typeof window !== 'undefined') {
+    // Only treat a 401 as "session expired" when the request actually carried
+    // a token. Failed logins and anonymous calls (e.g. /scholars/me/profile
+    // for a logged-out visitor) must not trigger a redirect.
+    const headers  = err.config?.headers;
+    const hadToken = !!(headers?.get?.('Authorization') ?? headers?.Authorization);
+    const isLogin  = (err.config?.url || '').includes('/auth/login');
+    if (err.response?.status === 401 && hadToken && !isLogin && typeof window !== 'undefined') {
       Cookies.remove('token');
       Cookies.remove('user');
-      window.location.href = '/auth/login';
+      if (!window.location.pathname.startsWith('/auth/login')) {
+        window.location.href = '/auth/login';
+      }
     }
     return Promise.reject(err);
   },
 );
+
+/** Extract a human-readable message from an API error (message may be string | string[]). */
+export function getErrorMessage(err: any, fallback = 'Something went wrong'): string {
+  const msg = err?.response?.data?.message;
+  if (Array.isArray(msg)) return msg.length ? String(msg[0]) : fallback;
+  if (typeof msg === 'string' && msg.trim()) return msg;
+  return fallback;
+}
 
 // ── Auth ──────────────────────────────────────────────────────────────
 export const authApi = {

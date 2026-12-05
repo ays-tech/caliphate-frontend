@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { scholarsApi } from '@/lib/api';
+import { scholarsApi, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import {
   GraduationCap, CheckCircle, Clock, XCircle,
@@ -19,7 +19,7 @@ const BENEFITS = [
 ];
 
 export default function ScholarApplyPage() {
-  const { user }   = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router     = useRouter();
   const picRef     = useRef<HTMLInputElement>(null);
 
@@ -31,11 +31,15 @@ export default function ScholarApplyPage() {
   const [form,     setForm]     = useState({ name: '', biography: '' });
 
   useEffect(() => {
+    if (authLoading) return;
+    // Logged-out visitors have no profile — show the apply form (sign-in prompt)
+    if (!user) { setProfile(null); setLoading(false); return; }
+    setLoading(true);
     scholarsApi.getMyProfile()
       .then(r  => setProfile(r.data))
       .catch(() => setProfile(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [authLoading, user?.id]);
 
   // Pre-fill name from user account
   useEffect(() => {
@@ -63,8 +67,7 @@ export default function ScholarApplyPage() {
       setProfile(res.data);
       toast.success('Application submitted! An admin will review it soon.');
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Failed to submit');
+      toast.error(getErrorMessage(err, 'Failed to submit'));
     } finally { setSaving(false); }
   };
 

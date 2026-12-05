@@ -1,7 +1,18 @@
 // ── Cache names — bump version to force SW update ─────────────────────
-const CACHE_VERSION = 'makhtaba-v4';
-const API_CACHE     = 'makhtaba-api-v4';
-const IMG_CACHE     = 'makhtaba-img-v4';
+const CACHE_VERSION = 'makhtaba-v5';
+const API_CACHE     = 'makhtaba-api-v5';
+const IMG_CACHE     = 'makhtaba-img-v5';
+
+// ── Backend API origin — passed by ServiceWorkerRegistrar as ?api=<url> ─
+const API_ORIGIN = (() => {
+  try {
+    const raw = new URL(self.location.href).searchParams.get('api');
+    return raw ? new URL(raw).origin : self.location.origin;
+  } catch {
+    return self.location.origin;
+  }
+})();
+const API_HOST = new URL(API_ORIGIN).hostname;
 
 // Assets to pre-cache immediately on install
 const PRECACHE = [
@@ -19,8 +30,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
       .then((cache) => cache.addAll(PRECACHE).catch(() => {}))
-      // Don't wait for old SW to become inactive — take over immediately
-      .then(() => self.skipWaiting())
+    // No skipWaiting() here — a new version waits until the user taps
+    // "Update now" (SKIP_WAITING message below) or all tabs are closed.
   );
 });
 
@@ -46,7 +57,8 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle same-origin + known cross-origin (media images)
   const isSameOrigin = url.origin === self.location.origin;
-  const isMedia      = url.hostname === 'api.lo9in.com' ||
+  const isApiOrigin  = url.origin === API_ORIGIN;
+  const isMedia      = url.hostname === API_HOST ||
                        url.hostname.includes('r2.dev') ||
                        url.hostname.includes('cloudflarestorage.com');
   if (!isSameOrigin && !isMedia) return;
@@ -54,7 +66,9 @@ self.addEventListener('fetch', (event) => {
   // ── 1. API calls — network first, SHORT timeout, fall back to cache ──
   //    Public list endpoints: books, scholars, events
   //    These should always show fresh data. Cache is only for offline.
-  if (isSameOrigin && url.pathname.startsWith('/api/')) {
+  //    Authenticated requests are never cached (per-user data).
+  if ((isSameOrigin || isApiOrigin) && url.pathname.startsWith('/api/')) {
+    if (req.headers.get('Authorization')) return;
     event.respondWith(networkFirst(req, API_CACHE, 4000));
     return;
   }
@@ -169,8 +183,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'CaliphateMakhtaba', {
       body:    data.body   || '',
-      icon:    data.icon   || '/icons/icon-192.png',
-      badge:   data.badge  || '/icons/icon-192.png',
+      icon:    data.icon   || '/icons/web-app-manifest-192x192.png',
+      badge:   data.badge  || '/icons/web-app-manifest-192x192.png',
       tag:     data.tag    || 'makhtaba',
       data:    { url: data.url || '/' },
       vibrate: [100, 50, 100],
@@ -210,7 +224,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
         applicationServerKey: event.oldSubscription?.options?.applicationServerKey,
       })
       .then((sub) =>
-        fetch('/api/push/subscribe', {
+        fetch(`${API_ORIGIN}/api/push/subscribe`, {
           method:  'POST',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify(sub),
@@ -219,7 +233,6 @@ self.addEventListener('pushsubscriptionchange', (event) => {
       .catch(() => {})
   );
 });
-
 
 // ── Handle SKIP_WAITING message from the update toast ─────────────────
 // When user taps "Update now", we tell the waiting SW to take over

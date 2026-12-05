@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { authApi, getErrorMessage } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { BookOpen } from 'lucide-react';
 
@@ -20,7 +20,7 @@ export default function RegisterPage() {
       toast.success('Account created! You may now sign in.');
       router.push('/auth/login');
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Registration failed');
+      toast.error(getErrorMessage(err, 'Registration failed'));
     } finally {
       setLoading(false);
     }
@@ -61,9 +61,16 @@ export default function RegisterPage() {
                   value={form[key]}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                   required
+                  minLength={key === 'password' ? 8 : undefined}
+                  autoComplete={key === 'password' ? 'new-password' : key === 'email' ? 'email' : 'name'}
                   placeholder={placeholder}
                   className="input-islamic"
                 />
+                {key === 'password' && (
+                  <p className="text-[11px] text-ink-400 font-body mt-1.5">
+                    At least 8 characters, with an uppercase letter, a lowercase letter and a number.
+                  </p>
+                )}
               </div>
             ))}
 

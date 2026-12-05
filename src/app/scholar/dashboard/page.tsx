@@ -1,16 +1,17 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { scholarsApi, booksApi } from '@/lib/api';
+import { scholarsApi, booksApi, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   BookOpen, Send, Clock, CheckCircle, XCircle,
   FileText, AlertCircle, GraduationCap, Upload,
-  Edit2, Save, X,
+  Edit2, Save, X, Plus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Modal, Label, BookFormBody, MAX_FILE_MB } from '@/components/books/BookForm';
 
 const STATUS_CFG: Record<string, { label: string; icon: any; colour: string; bg: string }> = {
   DRAFT:    { label: 'Draft',    icon: FileText,    colour: 'text-ink-500',     bg: 'bg-ink-100' },
@@ -19,8 +20,13 @@ const STATUS_CFG: Record<string, { label: string; icon: any; colour: string; bg:
   REJECTED: { label: 'Rejected', icon: XCircle,     colour: 'text-red-500',     bg: 'bg-red-100' },
 };
 
+const EMPTY_BOOK_FORM = {
+  title: '', description: '', scholarId: '',
+  type: 'PUBLISHED', language: 'ARABIC', format: 'BOOK', volumeTitle: '',
+};
+
 export default function ScholarDashboardPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router   = useRouter();
   const picRef   = useRef<HTMLInputElement>(null);
 
@@ -33,6 +39,20 @@ export default function ScholarDashboardPage() {
   const [editPic,    setEditPic]    = useState<File | null>(null);
   const [editPreview,setEditPreview]= useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Upload book (created as DRAFT)
+  const [showUpload,   setShowUpload]   = useState(false);
+  const [bookForm,     setBookForm]     = useState(EMPTY_BOOK_FORM);
+  const [coverFile,    setCoverFile]    = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [bookFile,     setBookFile]     = useState<File | null>(null);
+  const [uploading,    setUploading]    = useState(false);
+
+  // Add volume (DRAFT books only)
+  const [volumeBook, setVolumeBook] = useState<any | null>(null);
+  const [volForm,    setVolForm]    = useState({ title: '', order: '1' });
+  const [volFile,    setVolFile]    = useState<File | null>(null);
+  const [volSaving,  setVolSaving]  = useState(false);
 
   const loadData = async () => {
     try {
@@ -49,9 +69,72 @@ export default function ScholarDashboardPage() {
   };
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) { router.push('/auth/login'); return; }
     loadData();
-  }, [user]);
+  }, [authLoading, user?.id]);
+
+  const refreshBooks = async () => {
+    try { const res = await booksApi.getMyBooks(); setBooks(res.data); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed to refresh books')); }
+  };
+
+  const openUpload = () => {
+    setBookForm({ ...EMPTY_BOOK_FORM, scholarId: profile.id });
+    setCoverFile(null); setCoverPreview(null); setBookFile(null);
+    setShowUpload(true);
+  };
+
+  const handleUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bookForm.title.trim()) { toast.error('Book title is required'); return; }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('title',     bookForm.title.trim());
+      fd.append('scholarId', profile.id);
+      fd.append('type',      bookForm.type);
+      fd.append('language',  bookForm.language);
+      fd.append('format',    bookForm.format);
+      if (bookForm.description.trim()) fd.append('description', bookForm.description.trim());
+      if (bookForm.volumeTitle.trim()) fd.append('volumeTitle', bookForm.volumeTitle.trim());
+      if (coverFile) fd.append('cover',    coverFile);
+      if (bookFile)  fd.append('bookFile', bookFile);
+      await booksApi.create(fd);
+      toast.success('Draft saved — add volumes, then submit for review.');
+      setShowUpload(false);
+      refreshBooks();
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, 'Failed to upload book'));
+    } finally { setUploading(false); }
+  };
+
+  const openVolume = (book: any) => {
+    setVolumeBook(book);
+    setVolForm({ title: '', order: String((book._count?.volumes || 0) + 1) });
+    setVolFile(null);
+  };
+
+  const handleAddVolume = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!volumeBook)           return;
+    if (!volForm.title.trim()) { toast.error('Volume title is required'); return; }
+    if (!volFile)              { toast.error('Please select a file'); return; }
+    if (volFile.size > MAX_FILE_MB * 1024 * 1024) { toast.error(`Max ${MAX_FILE_MB} MB`); return; }
+    setVolSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append('title', volForm.title.trim());
+      fd.append('order', volForm.order);
+      fd.append('file',  volFile);
+      await booksApi.addVolume(volumeBook.id, fd);
+      toast.success('Volume added!');
+      setVolumeBook(null); setVolFile(null);
+      refreshBooks();
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, 'Failed to add volume'));
+    } finally { setVolSaving(false); }
+  };
 
   const startEdit = () => {
     setEditForm({ name: profile.name || '', biography: profile.biography || '' });
@@ -81,8 +164,7 @@ export default function ScholarDashboardPage() {
       setEditing(false);
       toast.success('Profile updated!');
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Failed to update');
+      toast.error(getErrorMessage(err, 'Failed to update'));
     } finally { setSavingEdit(false); }
   };
 
@@ -92,11 +174,9 @@ export default function ScholarDashboardPage() {
     try {
       await booksApi.submit(bookId);
       toast.success('Book submitted for review!');
-      const res = await booksApi.getMyBooks();
-      setBooks(res.data);
+      await refreshBooks();
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Failed to submit');
+      toast.error(getErrorMessage(err, 'Failed to submit'));
     } finally { setSubmitting(null); }
   };
 
@@ -152,9 +232,9 @@ export default function ScholarDashboardPage() {
             Scholar Dashboard
           </h1>
         </div>
-        <Link href="/admin/books" className="btn-gold text-xs py-2.5 px-4">
+        <button onClick={openUpload} className="btn-gold text-xs py-2.5 px-4">
           <BookOpen className="w-3.5 h-3.5" /> Upload Book
-        </Link>
+        </button>
       </div>
 
       {/* Profile card */}
@@ -292,10 +372,10 @@ export default function ScholarDashboardPage() {
           <div className="text-center py-16">
             <BookOpen className="w-8 h-8 text-ink-200 mx-auto mb-2" />
             <p className="text-ink-400 font-body text-sm">No books yet.</p>
-            <Link href="/admin/books"
+            <button onClick={openUpload}
               className="btn-ghost text-xs mt-4 inline-flex">
               Upload your first book
-            </Link>
+            </button>
           </div>
         ) : (
           <div className="divide-y divide-ink-50">
@@ -334,11 +414,22 @@ export default function ScholarDashboardPage() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex flex-wrap items-center justify-end gap-2 flex-shrink-0">
                     <span className={`inline-flex items-center gap-1 text-[11px] font-body
                       px-2 py-1 rounded-full ${cfg.bg} ${cfg.colour}`}>
                       <Icon className="w-3 h-3" /> {cfg.label}
                     </span>
+
+                    {book.status === 'DRAFT' && (
+                      <button
+                        onClick={() => openVolume(book)}
+                        className="flex items-center gap-1 text-xs bg-gold-50
+                          text-gold-700 border border-gold-100 px-2.5 py-1.5
+                          rounded-lg hover:bg-gold-100 transition-colors font-body"
+                      >
+                        <Plus className="w-3 h-3" /> Add volume
+                      </button>
+                    )}
 
                     {book.status === 'DRAFT' && (
                       <button
@@ -359,6 +450,73 @@ export default function ScholarDashboardPage() {
           </div>
         )}
       </div>
+
+      {/* UPLOAD BOOK modal — created as DRAFT */}
+      {showUpload && (
+        <Modal title="Upload New Book" arabic="رفع كتاب جديد" onClose={() => setShowUpload(false)}>
+          <div className="mb-4 p-3 bg-ink-50 border border-ink-100 rounded-xl">
+            <p className="text-xs text-ink-600 font-body">
+              The book is saved as a <strong>Draft</strong>. Add any further volumes, then
+              press <strong>Submit</strong> to send it for review.
+            </p>
+          </div>
+          <form onSubmit={handleUpload} className="space-y-4">
+            <BookFormBody
+              bookForm={bookForm}
+              setBookForm={setBookForm}
+              scholars={[profile]}
+              isEdit={false}
+              coverFile={coverFile}
+              coverPreview={coverPreview}
+              bookFile={bookFile}
+              onCoverChange={(f: File) => { setCoverFile(f); setCoverPreview(URL.createObjectURL(f)); }}
+              onCoverClear={() => { setCoverFile(null); setCoverPreview(null); }}
+              onBookFileChange={(f: File) => setBookFile(f)}
+              onBookFileClear={() => setBookFile(null)}
+            />
+            <div className="flex gap-3 pt-1">
+              <button type="button" onClick={() => setShowUpload(false)} className="btn-ghost flex-1 py-2.5">Cancel</button>
+              <button type="submit" disabled={uploading} className="btn-gold flex-1 py-2.5">
+                {uploading ? 'Uploading…' : 'Save Draft'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* ADD VOLUME modal */}
+      {volumeBook && (
+        <Modal title={`Add Volume — ${volumeBook.title}`} arabic="إضافة مجلد" onClose={() => setVolumeBook(null)}>
+          <form onSubmit={handleAddVolume} className="space-y-4">
+            <div>
+              <Label>Volume Title *</Label>
+              <input value={volForm.title} onChange={e => setVolForm({ ...volForm, title: e.target.value })}
+                required placeholder="e.g. Volume 2, Part Two…" className="input-islamic" />
+            </div>
+            <div>
+              <Label>Order</Label>
+              <input type="number" min="1" value={volForm.order}
+                onChange={e => setVolForm({ ...volForm, order: e.target.value })} className="input-islamic" />
+            </div>
+            <div>
+              <Label>File *</Label>
+              <p className="text-[11px] text-ink-400 font-body mb-2">PDF, EPUB, MP3, MP4, or image — max {MAX_FILE_MB} MB</p>
+              <input type="file"
+                accept=".pdf,.epub,image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,video/mp4,video/webm,video/quicktime"
+                onChange={e => setVolFile(e.target.files?.[0] || null)} required
+                className="w-full text-sm text-ink-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-body file:bg-gold-50 file:text-gold-700 hover:file:bg-gold-100"
+              />
+              {volFile && <p className="text-[11px] text-ink-500 mt-1 font-body">{volFile.name} · {(volFile.size/1024/1024).toFixed(1)} MB</p>}
+            </div>
+            <div className="flex gap-3 pt-1">
+              <button type="button" onClick={() => setVolumeBook(null)} className="btn-ghost flex-1 py-2.5">Cancel</button>
+              <button type="submit" disabled={volSaving} className="btn-gold flex-1 py-2.5">
+                {volSaving ? 'Uploading…' : 'Add Volume'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

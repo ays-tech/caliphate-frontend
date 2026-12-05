@@ -1,12 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { booksApi, scholarsApi } from '@/lib/api';
 import BookCard from '@/components/books/BookCard';
 import { useDebounce } from '@/hooks/useDebounce';
 import { Search, SlidersHorizontal, X, Loader2 } from 'lucide-react';
-
-export const dynamic = 'force-dynamic';
 
 export default function BooksPage() {
   const [books,      setBooks]      = useState<any[]>([]);
@@ -20,16 +18,21 @@ export default function BooksPage() {
   const [search,    setSearch]    = useState('');
   const [scholarId, setScholarId] = useState('');
   const [type,      setType]      = useState('');
- 
-  // Apply query string if present (safe in prerender + client)
+  const [ready,     setReady]     = useState(false);
+
+  // While non-null, skip fetches until the debounced value catches up with
+  // the ?search= param (avoids an extra unfiltered fetch on mount).
+  const pendingInitial = useRef<string | null>(null);
+
+  // Apply ?search= once on mount — the user can freely edit/clear it afterwards
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URL(window.location.href).searchParams;
-    const initialSearch = params.get('search') || '';
-    if (initialSearch && initialSearch !== search) {
+    const initialSearch = new URL(window.location.href).searchParams.get('search') || '';
+    if (initialSearch) {
+      pendingInitial.current = initialSearch;
       setSearch(initialSearch);
     }
-  }, [search]);
+    setReady(true);
+  }, []);
 
   // Debounce the text search — fires 400ms after the user stops typing
   const debouncedSearch = useDebounce(search, 400);
@@ -54,25 +57,22 @@ export default function BooksPage() {
     scholarsApi.getAll().then((r) => setScholars(r.data));
   }, []);
 
-  // Re-fetch whenever debounced search changes
+  // Single fetch effect: debounced search + dropdown filters (no debounce needed)
   useEffect(() => {
+    if (!ready) return;
+    if (pendingInitial.current !== null) {
+      if (debouncedSearch !== pendingInitial.current) return;
+      pendingInitial.current = null;
+    }
     fetchBooks(1, debouncedSearch);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch]);
-
-  const applyFilters = () => fetchBooks(1);
+  }, [ready, debouncedSearch, scholarId, type]);
 
   const clearFilters = () => {
     setSearch('');
     setScholarId('');
     setType('');
   };
-
-  // When dropdowns change, re-fetch immediately (no debounce needed)
-  useEffect(() => {
-    fetchBooks(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scholarId, type]);
 
   const hasFilters = search || scholarId || type;
 
