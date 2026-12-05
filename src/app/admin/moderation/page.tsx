@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { booksApi } from '@/lib/api';
+import { booksApi, getErrorMessage } from '@/lib/api';
 import { CheckCircle, XCircle, BookOpen, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
@@ -31,14 +31,14 @@ export default function AdminModerationPage() {
   const approve = async (id: string, title: string) => {
     setActionId(id);
     try { await booksApi.approve(id); toast.success(`"${title}" approved`); fetchBooks(tab); }
-    catch { toast.error('Failed'); } finally { setActionId(null); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
   };
 
   const reject = async (id: string, title: string) => {
     if (!confirm(`Reject "${title}"?`)) return;
     setActionId(id);
     try { await booksApi.reject(id); toast.success(`"${title}" rejected`); fetchBooks(tab); }
-    catch { toast.error('Failed'); } finally { setActionId(null); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
   };
 
   return (

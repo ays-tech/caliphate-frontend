@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
-import { api } from '@/lib/api';
+import { api, API_URL } from '@/lib/api';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -22,78 +22,92 @@ async function subscribeToPush(reg: ServiceWorkerRegistration) {
       applicationServerKey: urlBase64ToUint8Array(data.publicKey),
     });
     await api.post('/push/subscribe', sub.toJSON());
-    console.log('[Push] Subscribed');
   } catch {
     // Permission denied or VAPID not configured — silent
   }
 }
 
+// Show a persistent toast — user can tap to activate the waiting worker
+function showUpdateToast(worker: ServiceWorker) {
+  toast(
+    (t) => (
+      <div className="flex items-center gap-3">
+        <span className="font-body text-sm">New version available</span>
+        <button
+          onClick={() => {
+            toast.dismiss(t.id);
+            // Tell the waiting SW to skip waiting and take over
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }}
+          className="text-xs bg-gold-500 text-white px-2.5 py-1 rounded-lg font-body hover:bg-gold-600 transition-colors whitespace-nowrap"
+        >
+          Update now
+        </button>
+      </div>
+    ),
+    {
+      id:        'sw-update',  // never stack duplicates
+      duration:  Infinity,     // stays until dismissed or acted on
+      icon:      '🔄',
+      style: {
+        background:   '#251e1a',
+        color:        '#faf6ef',
+        fontFamily:   'Lato, sans-serif',
+        borderRadius: '0.75rem',
+        border:       '1px solid #655444',
+      },
+    }
+  );
+}
+
 export default function ServiceWorkerRegistrar() {
   useEffect(() => {
+    // Only in production — a SW in dev caches stale bundles and breaks HMR
+    if (process.env.NODE_ENV !== 'production') return;
     if (!('serviceWorker' in navigator)) return;
 
-    let refreshing = false;
+    let cancelled      = false;
+    let refreshing     = false;
+    let updateInterval: ReturnType<typeof setInterval> | undefined;
+    let pushTimer:      ReturnType<typeof setTimeout>  | undefined;
+    let registration:   ServiceWorkerRegistration | null = null;
 
-    // When the SW has swapped (new version activated), reload once
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
+    // Only reload on a controller swap if this page was already controlled
+    // (i.e. an update was applied) — not on the very first install/claim.
+    const hadController = !!navigator.serviceWorker.controller;
+    const onControllerChange = () => {
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
-    });
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
+    const checkForUpdate = () => { registration?.update().catch(() => {}); };
+    const onVisibility   = () => {
+      if (document.visibilityState === 'visible') checkForUpdate();
+    };
 
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register(`/sw.js?api=${encodeURIComponent(API_URL)}`, { scope: '/' })
       .then(async (reg) => {
-        console.log('[SW] Registered:', reg.scope);
+        if (cancelled) return;
+        registration = reg;
 
         // ── Update detection ───────────────────────────────────────────
-        const checkForUpdate = () => reg.update().catch(() => {});
-
         // Check for updates every 5 minutes while page is open
-        const updateInterval = setInterval(checkForUpdate, 5 * 60 * 1000);
+        updateInterval = setInterval(checkForUpdate, 5 * 60 * 1000);
 
         // Also check when user comes back to the tab
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') checkForUpdate();
-        });
+        document.addEventListener('visibilitychange', onVisibility);
 
-        // Listen for a waiting service worker (new version ready)
+        // Listen for a new service worker being installed (new version ready)
         const handleUpdateFound = () => {
           const newWorker = reg.installing;
           if (!newWorker) return;
-
           newWorker.addEventListener('statechange', () => {
             // New SW installed and waiting — there's an old one still running
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              // Show a toast — user can tap to get new version immediately
-              toast(
-                (t) => (
-                  <div className="flex items-center gap-3">
-                    <span className="font-body text-sm">New version available</span>
-                    <button
-                      onClick={() => {
-                        toast.dismiss(t.id);
-                        // Tell the waiting SW to skip waiting and take over
-                        newWorker.postMessage({ type: 'SKIP_WAITING' });
-                      }}
-                      className="text-xs bg-gold-500 text-white px-2.5 py-1 rounded-lg font-body hover:bg-gold-600 transition-colors whitespace-nowrap"
-                    >
-                      Update now
-                    </button>
-                  </div>
-                ),
-                {
-                  duration:  Infinity, // stays until dismissed or acted on
-                  icon:      '🔄',
-                  style: {
-                    background:   '#251e1a',
-                    color:        '#faf6ef',
-                    fontFamily:   'Lato, sans-serif',
-                    borderRadius: '0.75rem',
-                    border:       '1px solid #655444',
-                  },
-                }
-              );
+              showUpdateToast(newWorker);
             }
           });
         };
@@ -101,13 +115,13 @@ export default function ServiceWorkerRegistrar() {
         reg.addEventListener('updatefound', handleUpdateFound);
 
         // If there's already a waiting SW when the page loads, show the toast
-        if (reg.waiting) {
-          handleUpdateFound();
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateToast(reg.waiting);
         }
 
         // ── Push notifications — request after 4s delay ───────────────
-        setTimeout(async () => {
-          if (!('PushManager' in window)) return;
+        pushTimer = setTimeout(async () => {
+          if (cancelled || !('PushManager' in window)) return;
           if (Notification.permission === 'granted') {
             await subscribeToPush(reg);
           } else if (Notification.permission === 'default') {
@@ -115,10 +129,16 @@ export default function ServiceWorkerRegistrar() {
             if (permission === 'granted') await subscribeToPush(reg);
           }
         }, 4000);
-
-        return () => clearInterval(updateInterval);
       })
-      .catch((err) => console.warn('[SW] Registration failed:', err));
+      .catch(() => { /* registration failed — app works without SW */ });
+
+    return () => {
+      cancelled = true;
+      if (updateInterval) clearInterval(updateInterval);
+      if (pushTimer)      clearTimeout(pushTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
   }, []);
 
   return null;

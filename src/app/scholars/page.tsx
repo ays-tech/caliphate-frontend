@@ -23,10 +23,7 @@ export default function ScholarsPage() {
     }
   };
 
-  // Initial load
-  useEffect(() => { fetchScholars(''); }, []);
-
-  // Re-fetch when debounced search settles
+  // Initial load + re-fetch when debounced search settles
   useEffect(() => {
     fetchScholars(debouncedSearch);
     // eslint-disable-next-line react-hooks/exhaustive-deps

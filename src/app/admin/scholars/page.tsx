@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
-import { scholarsApi } from '@/lib/api';
+import { scholarsApi, getErrorMessage } from '@/lib/api';
 import {
   Plus, Trash2, Edit2, X, CheckCircle, XCircle,
   Clock, GraduationCap, ChevronDown, ChevronUp, Upload,
@@ -126,15 +126,14 @@ export default function AdminScholarsPage() {
       }
       setShowCreate(false); fetchScholars();
     } catch (err: any) {
-      const msg = err?.response?.data?.message;
-      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Failed');
+      toast.error(getErrorMessage(err, 'Failed'));
     } finally { setSaving(false); }
   };
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Delete "${name}"? All their books will also be deleted.`)) return;
     try { await scholarsApi.delete(id); toast.success('Deleted'); fetchScholars(); }
-    catch (err: any) { toast.error(err?.response?.data?.message || 'Failed to delete'); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed to delete')); }
   };
 
   const handleApprove = async (id: string, name: string) => {
@@ -145,7 +144,7 @@ export default function AdminScholarsPage() {
       toast.success(`${name} approved!`);
       fetchApplications();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed');
+      toast.error(getErrorMessage(err, 'Failed'));
     } finally { setActing(null); }
   };
 
@@ -157,7 +156,7 @@ export default function AdminScholarsPage() {
       toast.success('Application rejected');
       fetchApplications();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed');
+      toast.error(getErrorMessage(err, 'Failed'));
     } finally { setActing(null); }
   };
 

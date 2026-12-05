@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { authApi, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, BookOpen } from 'lucide-react';
@@ -23,9 +23,14 @@ export default function LoginPage() {
       const res = await authApi.login({ email, password });
       login(res.data.access_token, res.data.user);
       toast.success('Welcome back');
-      router.push(res.data.user.role !== 'USER' ? '/admin' : '/');
+      const role = res.data.user.role;
+      router.push(
+        role === 'ADMIN' || role === 'SUPER_ADMIN' ? '/admin'
+        : role === 'SCHOLAR'                       ? '/scholar/dashboard'
+        :                                            '/',
+      );
     } catch (err: any) {
-      toast.error(err.response?.data?.message || 'Invalid credentials');
+      toast.error(getErrorMessage(err, 'Invalid credentials'));
     } finally {
       setLoading(false);
     }

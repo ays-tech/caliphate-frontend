@@ -1,3 +1,18 @@
+// Derive the API host for next/image from NEXT_PUBLIC_API_URL
+const apiPattern = (() => {
+  try {
+    const u = new URL(process.env.NEXT_PUBLIC_API_URL || '');
+    return {
+      protocol: u.protocol.replace(':', ''),
+      hostname: u.hostname,
+      ...(u.port ? { port: u.port } : {}),
+      pathname: '/**',
+    };
+  } catch {
+    return null;
+  }
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // ── Image optimisation ─────────────────────────────────────────────
@@ -10,11 +25,7 @@ const nextConfig = {
 
     // Allow images from VPS (scholar photos, book covers, uploads)
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'api.lo9in.com',
-        pathname: '/**',
-      },
+      ...(apiPattern ? [apiPattern] : []),
       {
         protocol: 'http',
         hostname: 'localhost',
@@ -38,16 +49,17 @@ const nextConfig = {
           },
         ],
       },
-      {
-        // Public folder assets (icons, manifest, offline.html)
-        source: '/:path((?!api).*)',
+      // Public folder assets — HTML pages are deliberately NOT cached here
+      // so deploys are picked up immediately.
+      ...['/media/:path*', '/icons/:path*'].map((source) => ({
+        source,
         headers: [
           {
             key:   'Cache-Control',
             value: 'public, max-age=3600, stale-while-revalidate=86400',
           },
         ],
-      },
+      })),
     ];
   },
 };

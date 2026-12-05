@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { usePathname } from 'next/navigation';
-import { BookOpen, LayoutDashboard, LogOut, User, ChevronDown } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, User, ChevronDown, GraduationCap } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const NAV = [
@@ -15,7 +15,7 @@ const NAV = [
 ];
 
 export default function Navbar() {
-  const { user, logout, isAdmin } = useAuth();
+  const { user, logout, isAdmin, isScholar } = useAuth();
   const pathname = usePathname();
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef<HTMLDivElement>(null);
@@ -99,6 +99,7 @@ export default function Navbar() {
                     <span className={`text-xs mt-0.5 inline-block px-2 py-0.5 rounded-full font-body ${
                       user.role === 'SUPER_ADMIN' ? 'bg-gold-900/60 text-gold-400' :
                       user.role === 'ADMIN' ? 'bg-emerald-900/60 text-emerald-400' :
+                      user.role === 'SCHOLAR' ? 'bg-sky-900/60 text-sky-300' :
                       'bg-ink-800 text-ink-400'
                     }`}>
                       {user.role.replace('_', ' ')}
@@ -111,6 +112,24 @@ export default function Navbar() {
                       className="flex items-center gap-2 px-4 py-3 text-sm text-ink-300 hover:text-ivory hover:bg-ink-800 transition-colors"
                     >
                       <LayoutDashboard className="w-4 h-4" /> Dashboard
+                    </Link>
+                  )}
+                  {isScholar && (
+                    <Link
+                      href="/scholar/dashboard"
+                      onClick={() => setDropOpen(false)}
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-ink-300 hover:text-ivory hover:bg-ink-800 transition-colors"
+                    >
+                      <LayoutDashboard className="w-4 h-4" /> Scholar Dashboard
+                    </Link>
+                  )}
+                  {user.role === 'USER' && (
+                    <Link
+                      href="/scholar"
+                      onClick={() => setDropOpen(false)}
+                      className="flex items-center gap-2 px-4 py-3 text-sm text-ink-300 hover:text-ivory hover:bg-ink-800 transition-colors"
+                    >
+                      <GraduationCap className="w-4 h-4" /> Become a Scholar
                     </Link>
                   )}
                   <button

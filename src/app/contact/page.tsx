@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { Mail, MessageSquare, BookPlus, AlertCircle, Send, CheckCircle } from 'lucide-react';
 
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@lo9in.com';
+
 const REASONS = [
   { value: 'general',     label: 'General Enquiry' },
   { value: 'submit-book', label: 'Submit a Book / Manuscript' },
@@ -17,8 +19,8 @@ const CONTACTS = [
     icon: Mail,
     arabic: 'البريد الإلكتروني',
     label: 'Email',
-    value: 'contact@lo9in.com',
-    href: 'mailto:contact@lo9in.com',
+    value: CONTACT_EMAIL,
+    href: `mailto:${CONTACT_EMAIL}`,
   },
   {
     icon: BookPlus,
@@ -54,13 +56,13 @@ export default function ContactPage() {
       const body = encodeURIComponent(
         `Name: ${form.name}\nEmail: ${form.email}\nReason: ${form.reason}\n\nMessage:\n${form.message}`
       );
-      window.location.href = `mailto:contact@lo9in.com?subject=${subject}&body=${body}`;
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
       setTimeout(() => {
         setSent(true);
         setSending(false);
       }, 800);
     } catch {
-      setError('Something went wrong. Please email us directly at contact@lo9in.com');
+      setError(`Something went wrong. Please email us directly at ${CONTACT_EMAIL}`);
       setSending(false);
     }
   };
@@ -161,8 +163,8 @@ export default function ContactPage() {
                     <h3 className="font-display text-ink-900 text-lg tracking-wide">Message Sent</h3>
                     <p className="text-ink-500 font-body text-sm max-w-xs mx-auto leading-relaxed">
                       Your email client should have opened. If not, please email us directly at{' '}
-                      <a href="mailto:contact@lo9in.com" className="text-emerald-700 hover:underline">
-                        contact@lo9in.com
+                      <a href={`mailto:${CONTACT_EMAIL}`} className="text-emerald-700 hover:underline">
+                        {CONTACT_EMAIL}
                       </a>
                     </p>
                     <button

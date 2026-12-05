@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { eventsApi } from '@/lib/api';
+import { eventsApi, getErrorMessage } from '@/lib/api';
 import { Plus, Trash2, X, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -32,14 +32,14 @@ export default function AdminEventsPage() {
       toast.success('Event created!');
       setShowCreate(false); setForm({ title: '', description: '', date: '' });
       fetchEvents();
-    } catch (err: any) { toast.error(err.response?.data?.message || 'Failed'); }
+    } catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); }
     finally { setSaving(false); }
   };
 
   const handleDelete = async (id: string, title: string) => {
     if (!confirm(`Delete "${title}"?`)) return;
     try { await eventsApi.delete(id); toast.success('Event deleted'); fetchEvents(); }
-    catch { toast.error('Failed'); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); }
   };
 
   const isPast = (date: string) => new Date(date) < new Date();

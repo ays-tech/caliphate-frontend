@@ -15,7 +15,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     Promise.all([
-      booksApi.getAllAdmin({ limit: 100 }),
+      booksApi.getAllAdmin({ limit: 1 }),
       scholarsApi.getAll(),
       usersApi.getAll().catch(() => ({ data: [] })),
       booksApi.getAllAdmin({ status: 'PENDING', limit: 5 }),

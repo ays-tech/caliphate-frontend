@@ -6,7 +6,6 @@ import Navbar from '@/components/layout/Navbar';
 import BottomNav from '@/components/layout/BottomNav';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
-import Link from 'next/link';
 
 export const viewport: Viewport = {
   themeColor:  '#14532d',
@@ -22,7 +21,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: '/icons/favicon.ico', sizes: '48x48' },
-      { url: '/icons/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icons/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
       { url: '/icons/web-app-manifest-192x192.png', sizes: '192x192', type: 'image/png' },
       { url: '/icons/web-app-manifest-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
@@ -70,9 +69,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
           {/* PWA install prompt — shows on mobile if app not installed */}
           <PWAInstallBanner />
-
-        
-          
         </AuthProvider>
       </body>
     </html>
