@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { usePathname } from 'next/navigation';
-import { BookOpen, LayoutDashboard, LogOut, User, ChevronDown, GraduationCap } from 'lucide-react';
+import { BookOpen, LayoutDashboard, LogOut, User, ChevronDown, GraduationCap, KeyRound } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const NAV = [
@@ -132,6 +132,13 @@ export default function Navbar() {
                       <GraduationCap className="w-4 h-4" /> Become a Scholar
                     </Link>
                   )}
+                  <Link
+                    href="/account"
+                    onClick={() => setDropOpen(false)}
+                    className="flex items-center gap-2 px-4 py-3 text-sm text-ink-300 hover:text-ivory hover:bg-ink-800 transition-colors"
+                  >
+                    <KeyRound className="w-4 h-4" /> Account &amp; password
+                  </Link>
                   <button
                     onClick={() => { setDropOpen(false); logout(); }}
                     className="w-full flex items-center gap-2 px-4 py-3 text-sm text-red-400 hover:bg-red-950/30 transition-colors"

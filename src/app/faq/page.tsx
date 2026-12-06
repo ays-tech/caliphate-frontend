@@ -93,9 +93,12 @@ const SECTIONS: Section[] = [
   {
     id: 'account', title: 'Your account', arabic: 'حسابك', icon: User,
     items: [
-      qa('How do I change my password or recover my account?',
-        'Reader and scholar accounts cannot change or reset a password from the site yet. Contact us and an admin will help.',
-        <>Reader and scholar accounts cannot change or reset a password from the site yet. <L href="/contact">Contact us</L> and an admin will help.</>),
+      qa('How do I change my password?',
+        'Sign in, open the menu under your name and choose Account & password, or go to the Account page. Enter your current password and a new one; you will then be asked to sign in again.',
+        <>Sign in, open the menu under your name and choose <strong>Account &amp; password</strong>, or go to the <L href="/account">Account</L> page. Enter your current password and a new one; you will then be asked to sign in again.</>),
+      qa('I forgot my password. What can I do?',
+        'There is no self-service reset yet. Contact us and an admin will help you get back in.',
+        <>There is no self-service reset yet. <L href="/contact">Contact us</L> and an admin will help you get back in.</>),
       qa('What happens if my scholar access is removed?',
         'Your account becomes a normal reader account. Your profile and published books stay in the library, but you can no longer upload or change books.'),
       qa('Who do I contact for help?',

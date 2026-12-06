@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { Home, BookOpen, Users, LayoutDashboard, LogIn, Info } from 'lucide-react';
+import { Home, BookOpen, Users, LayoutDashboard, LogIn, Info, UserCircle } from 'lucide-react';
 
 const items = [
   { href: '/',         label: 'Home',     icon: Home },
@@ -107,7 +107,24 @@ export default function BottomNav() {
               Sign in
             </span>
           </Link>
-        ) : null}
+        ) : (
+          // Signed-in readers: account settings (password) in the 5th slot
+          <Link
+            href="/account"
+            className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-all duration-200 min-w-[48px]"
+          >
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 ${
+              isActive('/account') ? 'bg-gradient-to-br from-gold-400 to-gold-700 scale-110' : 'bg-transparent'
+            }`}>
+              <UserCircle className={`w-4 h-4 ${isActive('/account') ? 'text-white' : 'text-ink-400'}`} strokeWidth={2} />
+            </div>
+            <span className={`text-[10px] font-body tracking-wide ${
+              isActive('/account') ? 'text-gold-400 font-semibold' : 'text-ink-500'
+            }`}>
+              Account
+            </span>
+          </Link>
+        )}
       </div>
     </nav>
   );
