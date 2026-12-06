@@ -127,6 +127,10 @@ export const usersApi = {
   getPendingAdmins: () => api.get('/users/pending-admins'),
   approve:  (id: string) => api.patch(`/users/${id}/approve`),
   promote:  (id: string) => api.patch(`/users/${id}/promote`),
+  // Link an existing scholar profile (scholarId) or create/approve one (name, biography)
+  makeScholar: (id: string, data: { scholarId?: string; name?: string; biography?: string }) =>
+    api.patch(`/users/${id}/make-scholar`, data),
+  revokeScholar: (id: string) => api.patch(`/users/${id}/revoke-scholar`),
   delete:   (id: string) => api.delete(`/users/${id}`),
 };
 

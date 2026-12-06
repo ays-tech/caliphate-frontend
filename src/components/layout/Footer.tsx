@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/scholars', label: 'Scholars' },
   { href: '/about',    label: 'About' },
   { href: '/contact',  label: 'Contact' },
+  { href: '/faq',      label: 'FAQ' },
 ];
 
 export default function Footer() {

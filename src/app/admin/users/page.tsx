@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { usersApi, getErrorMessage } from '@/lib/api';
+import { usersApi, scholarsApi, getErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import { UserCheck, UserX, Shield, Trash2 } from 'lucide-react';
+import { UserCheck, UserX, Shield, Trash2, GraduationCap, UserMinus } from 'lucide-react';
+import MakeScholarModal from '@/components/admin/MakeScholarModal';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
@@ -18,7 +19,9 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
-  const { user: me } = useAuth();
+  const [promoting, setPromoting] = useState<any | null>(null);
+  const [scholars, setScholars] = useState<any[]>([]);
+  const { user: me, isSuperAdmin } = useAuth();
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -39,6 +42,73 @@ export default function AdminUsersPage() {
     setActionId(id);
     try { await usersApi.promote(id); toast.success(`${name} promoted to Admin`); fetchUsers(); }
     catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
+  };
+
+  const openMakeScholar = async (u: any) => {
+    try { setScholars((await scholarsApi.getAll()).data); }
+    catch { toast.error('Failed to load scholar profiles'); return; }
+    setPromoting(u);
+  };
+
+  const revokeScholar = async (id: string, name: string) => {
+    if (!confirm(`Remove scholar access from ${name}? Their profile and books stay in the library.`)) return;
+    setActionId(id);
+    try { await usersApi.revokeScholar(id); toast.success(`${name} is now a normal user`); fetchUsers(); }
+    catch (err: any) { toast.error(getErrorMessage(err, 'Failed')); } finally { setActionId(null); }
+  };
+
+  // Scholar promotion is open to all admins; admin approval, promotion and deletion stay super-admin only
+  const actions = (u: any, size: 'sm' | 'md') => {
+    const btn = size === 'sm'
+      ? 'flex items-center gap-1 text-[11px] px-2 py-1.5 rounded-lg transition-colors font-body disabled:opacity-50 border'
+      : 'flex items-center gap-1 text-xs px-3 py-2 rounded-lg font-body disabled:opacity-50 border';
+    const icon = size === 'sm' ? 'w-3 h-3' : 'w-3.5 h-3.5';
+    const busy = actionId === u.id;
+    return (
+      <>
+        {isSuperAdmin && u.role === 'ADMIN' && !u.approved && (
+          <button onClick={() => approve(u.id, u.name)} disabled={busy}
+            className={`${btn} bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100`}>
+            <UserCheck className={icon} /> Approve
+          </button>
+        )}
+        {u.role === 'USER' && (
+          <button onClick={() => openMakeScholar(u)} disabled={busy}
+            className={`${btn} bg-sky-50 text-sky-700 border-sky-100 hover:bg-sky-100`}>
+            <GraduationCap className={icon} /> {size === 'sm' ? 'Scholar' : 'Make scholar'}
+          </button>
+        )}
+        {u.role === 'SCHOLAR' && (
+          <button onClick={() => revokeScholar(u.id, u.name)} disabled={busy}
+            className={`${btn} bg-ink-50 text-ink-600 border-ink-200 hover:bg-ink-100`}>
+            <UserMinus className={icon} /> {size === 'sm' ? 'Revoke' : 'Revoke scholar'}
+          </button>
+        )}
+        {isSuperAdmin && u.role === 'USER' && (
+          <button onClick={() => promote(u.id, u.name)} disabled={busy}
+            className={`${btn} bg-gold-50 text-gold-700 border-gold-100 hover:bg-gold-100`}>
+            <Shield className={icon} /> {size === 'sm' ? 'Admin' : 'Make admin'}
+          </button>
+        )}
+        {isSuperAdmin && (
+          <button onClick={() => deleteUser(u.id, u.name)} disabled={busy} aria-label="Delete"
+            className={`${size === 'sm' ? 'p-1.5' : 'ml-auto p-2'} text-red-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50`}>
+            <Trash2 className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+          </button>
+        )}
+      </>
+    );
+  };
+
+  // What scholar profile a user has (approved) or has applied for
+  const profileNote = (u: any) => {
+    const p = u.scholarProfile;
+    if (!p) return null;
+    return (
+      <span className="text-[11px] text-ink-500 font-body">
+        {p.claimStatus === 'APPROVED' ? 'Profile: ' : `Applied (${p.claimStatus?.toLowerCase()}): `}{p.name}
+      </span>
+    );
   };
 
   const deleteUser = async (id: string, name: string) => {
@@ -84,24 +154,10 @@ export default function AdminUsersPage() {
                       : <span className="flex items-center gap-1 text-[11px] text-amber-600 font-body"><UserX className="w-3 h-3" /> Pending</span>}
                     <span className="text-[11px] text-ink-400 font-body">Joined {format(new Date(u.createdAt), 'MMM d, yyyy')}</span>
                   </div>
+                  {profileNote(u) && <div className="mt-1">{profileNote(u)}</div>}
                   {u.id !== me?.id && u.role !== 'SUPER_ADMIN' && (
-                    <div className="flex items-center gap-1.5 mt-2">
-                      {u.role === 'ADMIN' && !u.approved && (
-                        <button onClick={() => approve(u.id, u.name)} disabled={actionId === u.id}
-                          className="flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-2 rounded-lg font-body disabled:opacity-50">
-                          <UserCheck className="w-3.5 h-3.5" /> Approve
-                        </button>
-                      )}
-                      {u.role === 'USER' && (
-                        <button onClick={() => promote(u.id, u.name)} disabled={actionId === u.id}
-                          className="flex items-center gap-1 text-xs bg-gold-50 text-gold-700 border border-gold-100 px-3 py-2 rounded-lg font-body disabled:opacity-50">
-                          <Shield className="w-3.5 h-3.5" /> Make admin
-                        </button>
-                      )}
-                      <button onClick={() => deleteUser(u.id, u.name)} disabled={actionId === u.id} aria-label="Delete"
-                        className="ml-auto text-red-400 p-2 rounded-lg hover:bg-red-50 disabled:opacity-50">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                      {actions(u, 'md')}
                     </div>
                   )}
                 </div>
@@ -135,6 +191,7 @@ export default function AdminUsersPage() {
                       <span className={`text-[11px] px-2 py-0.5 rounded-full font-body font-medium ${roleBadge[u.role]}`}>
                         {u.role.replace('_', ' ')}
                       </span>
+                      {profileNote(u) && <div className="mt-1 max-w-[180px] truncate">{profileNote(u)}</div>}
                     </td>
                     <td className="px-4 py-3.5">
                       {u.approved
@@ -146,25 +203,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3.5">
                       {u.id !== me?.id && u.role !== 'SUPER_ADMIN' && (
                         <div className="flex items-center gap-1.5 justify-end">
-                          {u.role === 'ADMIN' && !u.approved && (
-                            <button onClick={() => approve(u.id, u.name)} disabled={actionId === u.id}
-                              className="flex items-center gap-1 text-[11px] bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-1.5 rounded-lg hover:bg-emerald-100 transition-colors font-body disabled:opacity-50"
-                            >
-                              <UserCheck className="w-3 h-3" /> Approve
-                            </button>
-                          )}
-                          {u.role === 'USER' && (
-                            <button onClick={() => promote(u.id, u.name)} disabled={actionId === u.id}
-                              className="flex items-center gap-1 text-[11px] bg-gold-50 text-gold-700 border border-gold-100 px-2 py-1.5 rounded-lg hover:bg-gold-100 transition-colors font-body disabled:opacity-50"
-                            >
-                              <Shield className="w-3 h-3" /> Admin
-                            </button>
-                          )}
-                          <button onClick={() => deleteUser(u.id, u.name)} disabled={actionId === u.id}
-                            className="text-red-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {actions(u, 'sm')}
                         </div>
                       )}
                     </td>
@@ -176,6 +215,15 @@ export default function AdminUsersPage() {
           </>
         )}
       </div>
+
+      {promoting && (
+        <MakeScholarModal
+          user={promoting}
+          scholars={scholars}
+          onClose={() => setPromoting(null)}
+          onDone={() => { setPromoting(null); fetchUsers(); }}
+        />
+      )}
     </div>
   );
 }

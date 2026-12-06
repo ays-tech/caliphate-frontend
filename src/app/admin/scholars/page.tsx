@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useRef } from 'react';
 import Portal from '@/components/Portal';
-import { scholarsApi, getErrorMessage } from '@/lib/api';
+import { scholarsApi, usersApi, getErrorMessage } from '@/lib/api';
 import {
   Plus, Trash2, Edit2, X, CheckCircle, XCircle,
-  Clock, GraduationCap, ChevronDown, ChevronUp, Upload,
+  Clock, GraduationCap, ChevronDown, ChevronUp, Upload, Link2,
 } from 'lucide-react';
+import MakeScholarModal from '@/components/admin/MakeScholarModal';
 import toast from 'react-hot-toast';
 
 type Tab = 'scholars' | 'applications';
@@ -66,13 +67,28 @@ export default function AdminScholarsPage() {
   const [notes,      setNotes]      = useState<Record<string, string>>({});
   const [expanded,   setExpanded]   = useState<string | null>(null);
 
+  const [users,      setUsers]      = useState<any[]>([]);
+  const [linking,    setLinking]    = useState<any | null>(null);
+
   const picRef = useRef<HTMLInputElement>(null);
 
   const fetchScholars = async () => {
     setLoading(true);
-    try { setScholars((await scholarsApi.getAll()).data); }
+    try {
+      const [sRes, uRes] = await Promise.all([scholarsApi.getAll(), usersApi.getAll()]);
+      setScholars(sRes.data);
+      setUsers(uRes.data);
+    }
     catch { toast.error('Failed to load scholars'); }
     finally { setLoading(false); }
+  };
+
+  // Account linked to (or applying for) each scholar profile
+  const accountOf = (s: any) => users.find(u => u.scholarProfile?.id === s.id);
+  const accountLabel = (s: any) => {
+    if (!s.userId) return 'No account';
+    const name = accountOf(s)?.name || 'Account';
+    return s.claimStatus === 'APPROVED' ? name : `${name} (${s.claimStatus?.toLowerCase()})`;
   };
 
   const fetchApplications = async () => {
@@ -221,9 +237,15 @@ export default function AdminScholarsPage() {
                   <div className="flex-1 min-w-0">
                     <p className="font-body font-medium text-ink-800 text-sm line-clamp-2">{s.name}</p>
                     <p className="text-[11px] text-ink-400 font-body">
-                      {s._count?.books || 0} books · {s.userId ? (s.claimStatus === 'APPROVED' ? 'Linked account' : s.claimStatus) : 'Historical'}
+                      {s._count?.books || 0} books · {accountLabel(s)}
                     </p>
                   </div>
+                  {!s.userId && (
+                    <button onClick={() => setLinking(s)} aria-label="Link a user"
+                      className="p-2.5 text-sky-700 bg-sky-50 rounded-lg flex-shrink-0">
+                      <Link2 className="w-4 h-4" />
+                    </button>
+                  )}
                   <button onClick={() => openEdit(s)} aria-label="Edit"
                     className="p-2.5 text-gold-600 bg-gold-50 rounded-lg flex-shrink-0">
                     <Edit2 className="w-4 h-4" />
@@ -274,13 +296,21 @@ export default function AdminScholarsPage() {
                       </td>
                       <td className="px-4 py-3">
                         {s.userId ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-body
-                            px-2 py-1 rounded-full bg-emerald-100 text-emerald-700">
-                            <CheckCircle className="w-3 h-3" />
-                            {s.claimStatus === 'APPROVED' ? 'Linked' : s.claimStatus}
+                          <span className={`inline-flex items-center gap-1 text-[11px] font-body
+                            px-2 py-1 rounded-full max-w-[200px] ${
+                              s.claimStatus === 'APPROVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                            }`}>
+                            {s.claimStatus === 'APPROVED'
+                              ? <CheckCircle className="w-3 h-3 flex-shrink-0" />
+                              : <Clock className="w-3 h-3 flex-shrink-0" />}
+                            <span className="truncate">{accountLabel(s)}</span>
                           </span>
                         ) : (
-                          <span className="text-[11px] text-ink-400 font-body">Historical</span>
+                          <button onClick={() => setLinking(s)}
+                            className="inline-flex items-center gap-1 text-[11px] font-body px-2 py-1
+                              rounded-lg bg-sky-50 text-sky-700 border border-sky-100 hover:bg-sky-100 transition-colors">
+                            <Link2 className="w-3 h-3" /> Link user
+                          </button>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -456,6 +486,15 @@ export default function AdminScholarsPage() {
             )}
           </div>
         </div>
+      )}
+
+      {linking && (
+        <MakeScholarModal
+          scholar={linking}
+          users={users}
+          onClose={() => setLinking(null)}
+          onDone={() => { setLinking(null); fetchScholars(); }}
+        />
       )}
 
       {/* Create / Edit Modal */}

@@ -17,7 +17,7 @@ const NAV = [
   { href: '/admin/events',        label: 'Events',        arabic: 'الفعاليات',    icon: Calendar },
   { href: '/admin/notifications', label: 'Notifications', arabic: 'الإشعارات',   icon: Bell },
   { href: '/admin/moderation',    label: 'Moderation',    arabic: 'المراجعة',    icon: Shield,          superAdminOnly: true },
-  { href: '/admin/users',         label: 'Users',         arabic: 'المستخدمون',  icon: Users,           superAdminOnly: true },
+  { href: '/admin/users',         label: 'Users',         arabic: 'المستخدمون',  icon: Users },
   { href: '/admin/settings',      label: 'Settings',      arabic: 'الإعدادات',   icon: Settings },
 ];
 

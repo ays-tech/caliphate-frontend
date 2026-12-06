@@ -156,6 +156,11 @@ export default function ScholarApplyPage() {
             ))}
           </div>
 
+          <p className="text-ink-500 font-body text-xs mb-6">
+            Works already in the library, or want to know how approval works?{' '}
+            <Link href="/faq#becoming" className="text-gold-700 hover:text-gold-900 underline">Read the FAQ</Link>
+          </p>
+
           <div className="bg-amber-50 border border-amber-100 rounded-xl p-4">
             <div className="flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />

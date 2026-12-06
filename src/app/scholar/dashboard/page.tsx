@@ -48,7 +48,14 @@ export default function ScholarDashboardPage() {
   const [bookFile,     setBookFile]     = useState<File | null>(null);
   const [uploading,    setUploading]    = useState(false);
 
-  // Add volume (DRAFT books only)
+  // Edit book (DRAFT or REJECTED; a rejected book goes back to DRAFT)
+  const [editBook,     setEditBook]     = useState<any | null>(null);
+  const [editBookForm, setEditBookForm] = useState(EMPTY_BOOK_FORM);
+  const [editCover,    setEditCover]    = useState<File | null>(null);
+  const [editCoverPrev,setEditCoverPrev]= useState<string | null>(null);
+  const [savingBook,   setSavingBook]   = useState(false);
+
+  // Add volume (DRAFT / REJECTED books only)
   const [volumeBook, setVolumeBook] = useState<any | null>(null);
   const [volForm,    setVolForm]    = useState({ title: '', order: '1' });
   const [volFile,    setVolFile]    = useState<File | null>(null);
@@ -107,6 +114,40 @@ export default function ScholarDashboardPage() {
     } catch (err: any) {
       toast.error(getErrorMessage(err, 'Failed to upload book'));
     } finally { setUploading(false); }
+  };
+
+  const openEditBook = (book: any) => {
+    setEditBook(book);
+    setEditBookForm({
+      title: book.title || '', description: book.description || '', scholarId: profile.id,
+      type: book.type || 'PUBLISHED', language: book.language || 'ARABIC', format: book.format || 'BOOK',
+      volumeTitle: '',
+    });
+    setEditCover(null); setEditCoverPrev(null);
+  };
+
+  const handleSaveBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editBook) return;
+    if (!editBookForm.title.trim()) { toast.error('Book title is required'); return; }
+    setSavingBook(true);
+    try {
+      const fd = new FormData();
+      fd.append('title',       editBookForm.title.trim());
+      fd.append('description', editBookForm.description.trim());
+      fd.append('type',        editBookForm.type);
+      fd.append('language',    editBookForm.language);
+      fd.append('format',      editBookForm.format);
+      if (editCover) fd.append('cover', editCover);
+      await booksApi.update(editBook.id, fd);
+      toast.success(editBook.status === 'REJECTED'
+        ? 'Saved as draft. Submit it again when ready.'
+        : 'Book updated');
+      setEditBook(null);
+      refreshBooks();
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, 'Failed to save'));
+    } finally { setSavingBook(false); }
   };
 
   const openVolume = (book: any) => {
@@ -168,8 +209,8 @@ export default function ScholarDashboardPage() {
     } finally { setSavingEdit(false); }
   };
 
-  const handleSubmit = async (bookId: string, title: string) => {
-    if (!confirm(`Submit "${title}" for review?`)) return;
+  const handleSubmit = async (bookId: string, title: string, resubmit = false) => {
+    if (!confirm(`${resubmit ? 'Resubmit' : 'Submit'} "${title}" for review?`)) return;
     setSubmitting(bookId);
     try {
       await booksApi.submit(bookId);
@@ -345,6 +386,19 @@ export default function ScholarDashboardPage() {
         )}
       </div>
 
+      {/* How publishing works */}
+      <div className="mb-6 p-4 bg-white rounded-2xl border border-ink-200 shadow-card">
+        <div className="flex items-center justify-between mb-2">
+          <p className="font-display text-ink-900 text-xs tracking-wide">How publishing works</p>
+          <Link href="/faq#uploading" className="text-[11px] text-gold-600 hover:text-gold-800 font-body underline">Questions? Read the FAQ</Link>
+        </div>
+        <ol className="grid sm:grid-cols-3 gap-2 text-[11px] text-ink-600 font-body">
+          <li className="bg-ink-50 rounded-lg px-3 py-2"><strong>1. Draft</strong>: upload a book, add volumes, edit as needed.</li>
+          <li className="bg-ink-50 rounded-lg px-3 py-2"><strong>2. Submit</strong>: our admins review it. It can't be changed while pending.</li>
+          <li className="bg-ink-50 rounded-lg px-3 py-2"><strong>3. Live or rejected</strong>: approved books go public; rejected ones can be edited and resubmitted.</li>
+        </ol>
+      </div>
+
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
@@ -403,12 +457,13 @@ export default function ScholarDashboardPage() {
                       {book._count?.volumes || 0} volume(s)
                     </p>
 
-                    {book.status === 'REJECTED' && book.reviewNote && (
+                    {/* Admin feedback stays visible after a rejected book is edited back to draft */}
+                    {(book.status === 'REJECTED' || book.status === 'DRAFT') && book.reviewNote && (
                       <div className="flex items-start gap-1.5 mt-1.5 bg-red-50
                         rounded-lg px-2.5 py-1.5">
                         <AlertCircle className="w-3 h-3 text-red-500 flex-shrink-0 mt-0.5" />
                         <p className="text-red-700 text-[11px] font-body">
-                          {book.reviewNote}
+                          <strong>Admin feedback:</strong> {book.reviewNote}
                         </p>
                       </div>
                     )}
@@ -420,7 +475,18 @@ export default function ScholarDashboardPage() {
                       <Icon className="w-3 h-3" /> {cfg.label}
                     </span>
 
-                    {book.status === 'DRAFT' && (
+                    {(book.status === 'DRAFT' || book.status === 'REJECTED') && (
+                      <button
+                        onClick={() => openEditBook(book)}
+                        className="flex items-center gap-1 text-xs bg-white
+                          text-ink-600 border border-ink-200 px-2.5 py-1.5
+                          rounded-lg hover:bg-ink-50 transition-colors font-body"
+                      >
+                        <Edit2 className="w-3 h-3" /> Edit
+                      </button>
+                    )}
+
+                    {(book.status === 'DRAFT' || book.status === 'REJECTED') && (
                       <button
                         onClick={() => openVolume(book)}
                         className="flex items-center gap-1 text-xs bg-gold-50
@@ -431,16 +497,16 @@ export default function ScholarDashboardPage() {
                       </button>
                     )}
 
-                    {book.status === 'DRAFT' && (
+                    {(book.status === 'DRAFT' || book.status === 'REJECTED') && (
                       <button
-                        onClick={() => handleSubmit(book.id, book.title)}
+                        onClick={() => handleSubmit(book.id, book.title, book.status === 'REJECTED')}
                         disabled={submitting === book.id}
                         className="flex items-center gap-1 text-xs bg-emerald-50
                           text-emerald-700 border border-emerald-100 px-2.5 py-1.5
                           rounded-lg hover:bg-emerald-100 transition-colors font-body"
                       >
                         <Send className="w-3 h-3" />
-                        {submitting === book.id ? '…' : 'Submit'}
+                        {submitting === book.id ? '…' : book.status === 'REJECTED' ? 'Resubmit' : 'Submit'}
                       </button>
                     )}
                   </div>
@@ -478,6 +544,41 @@ export default function ScholarDashboardPage() {
               <button type="button" onClick={() => setShowUpload(false)} className="btn-ghost flex-1 py-2.5">Cancel</button>
               <button type="submit" disabled={uploading} className="btn-gold flex-1 py-2.5">
                 {uploading ? 'Uploading…' : 'Save Draft'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* EDIT BOOK modal */}
+      {editBook && (
+        <Modal title={`Edit — ${editBook.title}`} arabic="تعديل الكتاب" onClose={() => setEditBook(null)}>
+          {editBook.status === 'REJECTED' && (
+            <div className="mb-4 p-3 bg-amber-50 border border-amber-100 rounded-xl">
+              <p className="text-xs text-amber-800 font-body">
+                Saving moves this book back to <strong>Draft</strong>. Press <strong>Resubmit</strong> when it is ready for review again.
+              </p>
+            </div>
+          )}
+          <form onSubmit={handleSaveBook} className="space-y-4">
+            <BookFormBody
+              bookForm={editBookForm}
+              setBookForm={setEditBookForm}
+              scholars={[profile]}
+              isEdit
+              editingBook={editBook}
+              coverFile={editCover}
+              coverPreview={editCoverPrev}
+              bookFile={null}
+              onCoverChange={(f: File) => { setEditCover(f); setEditCoverPrev(URL.createObjectURL(f)); }}
+              onCoverClear={() => { setEditCover(null); setEditCoverPrev(null); }}
+              onBookFileChange={() => {}}
+              onBookFileClear={() => {}}
+            />
+            <div className="flex gap-3 pt-1">
+              <button type="button" onClick={() => setEditBook(null)} className="btn-ghost flex-1 py-2.5">Cancel</button>
+              <button type="submit" disabled={savingBook} className="btn-gold flex-1 py-2.5">
+                {savingBook ? 'Saving…' : 'Save'}
               </button>
             </div>
           </form>
