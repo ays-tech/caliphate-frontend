@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { User, BookOpen } from 'lucide-react';
+import BiText from '@/components/BiText';
 
 interface ScholarCardProps {
   scholar: {
@@ -34,9 +35,13 @@ export default function ScholarCard({ scholar }: ScholarCardProps) {
           </div>
         </div>
 
-        <h3 className="font-display text-ink-900 text-xs sm:text-sm leading-snug group-hover:text-gold-700 transition-colors line-clamp-2 text-center">
-          {scholar.name}
-        </h3>
+        <BiText
+          as="h3"
+          text={scholar.name}
+          className="text-ink-900 group-hover:text-gold-700 transition-colors text-center"
+          latinClassName="font-display text-xs sm:text-sm leading-snug line-clamp-2"
+          arabicClassName="text-sm sm:text-base text-ink-600 line-clamp-1"
+        />
 
         {scholar.biography && (
           <p className="text-[11px] text-ink-500 line-clamp-2 leading-relaxed">{scholar.biography}</p>

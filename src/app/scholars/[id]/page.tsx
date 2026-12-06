@@ -7,6 +7,9 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { User, BookOpen, ChevronRight } from 'lucide-react';
 
+import BiText from '@/components/BiText';
+import { displayName } from '@/lib/text';
+
 export default function ScholarDetailPage({ params }: { params: { id: string } }) {
   const [scholar, setScholar] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -44,7 +47,7 @@ export default function ScholarDetailPage({ params }: { params: { id: string } }
         <ChevronRight className="w-3 h-3" />
         <Link href="/scholars" className="hover:text-gold-600 transition-colors">Scholars</Link>
         <ChevronRight className="w-3 h-3" />
-        <span className="text-ink-600 truncate max-w-40">{scholar.name}</span>
+        <span className="text-ink-600 truncate max-w-40">{displayName(scholar.name)}</span>
       </nav>
 
       {/* Profile card */}
@@ -71,7 +74,13 @@ export default function ScholarDetailPage({ params }: { params: { id: string } }
             </div>
           </div>
 
-          <h1 className="font-display text-ink-900 text-xl sm:text-2xl mb-1">{scholar.name}</h1>
+          <BiText
+            as="h1"
+            text={scholar.name}
+            className="text-ink-900 mb-2"
+            latinClassName="font-display text-xl sm:text-2xl"
+            arabicClassName="text-2xl sm:text-3xl text-gold-700 text-left"
+          />
 
           <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 px-3 py-1 rounded-full font-body mb-4">
             <BookOpen className="w-3 h-3" />
@@ -89,7 +98,7 @@ export default function ScholarDetailPage({ params }: { params: { id: string } }
       {/* Books */}
       <h2 className="font-display text-ink-900 text-lg tracking-wide mb-5 flex items-center gap-2">
         <span className="font-arabic text-gold-600 text-xl">مؤلفاته</span>
-        Works by {scholar.name.split(' ')[0]}
+        Works by {displayName(scholar.name)}
       </h2>
 
       {scholar.books?.length === 0 ? (

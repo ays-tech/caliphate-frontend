@@ -8,6 +8,15 @@ import {
   BookMarked, Download, Eye, User, FileText,
   Image as ImageIcon, BookOpen, ChevronRight, Sparkles, Mic, Video,
 } from 'lucide-react';
+import BiText from '@/components/BiText';
+import dynamic from 'next/dynamic';
+
+// pdf.js only runs in the browser
+const PdfReader = dynamic(() => import('@/components/books/PdfReader'), {
+  ssr: false,
+  loading: () => <div className="skeleton rounded-xl" style={{ height: '60vh' }} />,
+});
+import { hasArabic } from '@/lib/text';
 
 const FILE_ICON: Record<string, any> = {
   pdf:   { icon: FileText,  color: 'text-red-500',     bg: 'bg-red-50' },
@@ -58,12 +67,6 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
     </div>
   );
 
-  const statusStyle: Record<string, string> = {
-    DRAFT:    'bg-ink-100 text-ink-600 text-[0.7rem] font-semibold px-2.5 py-0.5 rounded-full',
-    APPROVED: 'badge-approved',
-    PENDING:  'badge-pending',
-    REJECTED: 'badge-rejected',
-  };
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 animate-fade-in">
@@ -74,7 +77,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
         <ChevronRight className="w-3 h-3" />
         <Link href="/books" className="hover:text-gold-600 transition-colors">Books</Link>
         <ChevronRight className="w-3 h-3" />
-        <span className="text-ink-600 truncate max-w-40">{book.title}</span>
+        <span className="text-ink-600 truncate max-w-40" dir="auto">{book.title}</span>
       </nav>
 
       {/* Book hero card */}
@@ -97,18 +100,24 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
 
           {/* Meta */}
           <div className="flex-1 min-w-0">
-            <h1 className="font-display text-ink-900 text-xl sm:text-2xl leading-snug mb-2">{book.title}</h1>
+            <BiText
+              as="h1"
+              text={book.title}
+              className="text-ink-900 mb-2"
+              latinClassName="font-display text-xl sm:text-2xl leading-snug"
+              arabicClassName="text-2xl sm:text-3xl leading-loose"
+            />
 
             {book.scholar && (
               <Link href={`/scholars/${book.scholar.id}`}
                 className="inline-flex items-center gap-1.5 text-sm text-emerald-700 hover:text-emerald-900 mb-3 transition-colors font-body"
               >
-                <User className="w-3.5 h-3.5" /> {book.scholar.name}
+                <User className="w-3.5 h-3.5 flex-shrink-0" />
+                <BiText text={book.scholar.name} stacked={false} arabicClassName="text-base" />
               </Link>
             )}
 
             <div className="flex flex-wrap gap-2 mb-4">
-              <span className={statusStyle[book.status] || 'badge-pending'}>{book.status}</span>
               <span className="text-[11px] bg-ink-100 text-ink-600 px-2 py-0.5 rounded-full font-body">
                 {book.type === 'PUBLISHED' ? 'Published' : 'Manuscript'}
               </span>
@@ -152,7 +161,10 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                     <Icon className={`w-4 h-4 ${meta.color}`} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-body font-medium truncate ${isSelected ? 'text-gold-800' : 'text-ink-800'}`}>
+                    <p
+                      className={`truncate ${hasArabic(vol.title) ? 'font-arabic text-base' : 'text-sm font-body font-medium'} ${isSelected ? 'text-gold-800' : 'text-ink-800'}`}
+                      dir="auto"
+                    >
                       {vol.title}
                     </p>
                     <p className="text-[11px] text-ink-400 uppercase tracking-widest">{vol.fileType}</p>
@@ -178,7 +190,10 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
           <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-gold-500" />
-              <h2 className="font-display text-ink-900 text-sm tracking-wide truncate">
+              <h2
+                className={`text-ink-900 truncate ${hasArabic(selectedVol.title) ? 'font-arabic text-base' : 'font-display text-sm tracking-wide'}`}
+                dir="auto"
+              >
                 {selectedVol.title}
               </h2>
             </div>
@@ -189,11 +204,11 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
 
           <div className="p-4">
             {selectedVol.fileType === 'pdf' ? (
-              <iframe
-                src={`${selectedVol.fileUrl}#toolbar=1&navpanes=0`}
-                className="w-full rounded-xl border border-ink-100"
-                style={{ height: 'min(700px, 80vh)' }}
-                title={selectedVol.title}
+              <PdfReader
+                key={selectedVol.id}
+                url={selectedVol.fileUrl}
+                storageKey={selectedVol.id}
+                title={book.title}
               />
             ) : selectedVol.fileType === 'audio' ? (
               <audio key={selectedVol.id} src={selectedVol.fileUrl} controls preload="metadata" className="w-full" />

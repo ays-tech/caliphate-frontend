@@ -15,6 +15,12 @@ const apiPattern = (() => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // react-pdf (pdf.js) optionally requires the Node "canvas" package; not needed in the browser
+  webpack: (config) => {
+    config.resolve.alias.canvas = false;
+    return config;
+  },
+
   // ── Image optimisation ─────────────────────────────────────────────
   images: {
     // Serve WebP and AVIF — smaller files, faster loads

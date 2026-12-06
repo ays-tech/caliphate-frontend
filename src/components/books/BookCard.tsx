@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { BookMarked, Eye } from 'lucide-react';
+import BiText from '@/components/BiText';
+import { hasArabic, splitBilingual } from '@/lib/text';
 
 interface BookCardProps {
   book: {
@@ -15,6 +17,12 @@ interface BookCardProps {
 }
 
 export default function BookCard({ book, className = '' }: BookCardProps) {
+  // Arabic book → show the scholar's Arabic name; otherwise the Latin one
+  const arabicTitle = hasArabic(book.title);
+  const names = splitBilingual(book.scholar?.name);
+  const scholarName = (arabicTitle ? names.arabic : names.latin) || names.latin || names.arabic;
+  const scholarIsArabic = hasArabic(scholarName);
+
   return (
     <Link href={`/books/${book.id}`} className={`block group ${className}`}>
       <div className="card overflow-hidden h-full">
@@ -60,11 +68,22 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
 
         {/* Info */}
         <div className="p-3.5">
-          <h3 className="font-display text-ink-900 text-sm leading-snug line-clamp-2 group-hover:text-gold-700 transition-colors mb-1.5">
-            {book.title}
-          </h3>
+          <BiText
+            as="h3"
+            text={book.title}
+            className="text-ink-900 line-clamp-2 group-hover:text-gold-700 transition-colors mb-1.5"
+            latinClassName="font-display text-sm leading-snug"
+            arabicClassName="text-base"
+            stacked={false}
+          />
           {book.scholar && (
-            <p className="text-xs text-ink-500 font-body truncate mb-2">{book.scholar.name}</p>
+            <p
+              className={`text-ink-500 truncate mb-2 ${scholarIsArabic ? 'font-arabic text-sm' : 'font-body text-xs'}`}
+              dir={scholarIsArabic ? 'rtl' : undefined}
+              lang={scholarIsArabic ? 'ar' : undefined}
+            >
+              {scholarName}
+            </p>
           )}
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-1 text-[11px] text-ink-400">

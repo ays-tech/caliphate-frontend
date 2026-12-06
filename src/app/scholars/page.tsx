@@ -48,6 +48,7 @@ export default function ScholarsPage() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search scholars…"
             className="input-islamic pl-10 pr-10"
+              dir="auto"
           />
           {search !== debouncedSearch && (
             <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gold-400 animate-spin" />

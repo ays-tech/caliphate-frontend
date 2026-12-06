@@ -94,8 +94,9 @@ export default function BooksPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title…"
+              placeholder="Search by title or scholar…"
               className="input-islamic pl-10 pr-10"
+              dir="auto"
             />
             {/* Spinner inside input while debounce is pending */}
             {search !== debouncedSearch && (
