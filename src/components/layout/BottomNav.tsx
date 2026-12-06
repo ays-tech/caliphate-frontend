@@ -20,9 +20,16 @@ export default function BottomNav() {
     href === '/' ? pathname === '/' : pathname.startsWith(href);
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 safe-bottom">
+    // Background on the <nav> itself so it reaches the screen edge: when the browser
+    // toolbar collapses and the safe-area inset changes, no see-through gap appears
+    // under the bar. Bottom padding is the larger of 12px and the inset (not both added),
+    // and translateZ keeps it on its own layer so it doesn't jitter while scrolling.
+    <nav
+      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-ink-950/95 backdrop-blur-md"
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', transform: 'translateZ(0)' }}
+    >
       <div className="h-px bg-gradient-to-r from-transparent via-gold-500 to-transparent" />
-      <div className="bg-ink-950/95 backdrop-blur-md px-1 pt-2 pb-3 flex items-center justify-around">
+      <div className="px-1 pt-2 flex items-center justify-around">
         {items.map(({ href, label, icon: Icon }) => {
           const active = isActive(href);
           return (

@@ -65,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }}
           />
           <Navbar />
-          <div className="pb-20 md:pb-0">
+          <div className="pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
             <main>{children}</main>
             <Footer />
           </div>
