@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import Portal from '@/components/Portal';
 import { scholarsApi, getErrorMessage } from '@/lib/api';
 import {
   Plus, Trash2, Edit2, X, CheckCircle, XCircle,
@@ -16,9 +17,10 @@ function Modal({ title, onClose, children }: {
   title: string; onClose: () => void; children: React.ReactNode;
 }) {
   return (
+    <Portal>
     <div className="fixed inset-0 bg-ink-950/70 backdrop-blur-sm flex items-end
-      sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-up">
+      sm:items-center justify-center z-[90] px-3 pb-3 sm:px-4 sm:pb-0">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-up flex flex-col max-h-[calc(100dvh-1.5rem)]">
         <div className="h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
         <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
           <h2 className="font-display text-ink-900 text-sm tracking-wide">{title}</h2>
@@ -27,9 +29,10 @@ function Modal({ title, onClose, children }: {
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-5 max-h-[80vh] overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
+    </Portal>
   );
 }
 
@@ -164,14 +167,14 @@ export default function AdminScholarsPage() {
     <div className="space-y-6 animate-fade-in">
 
       {/* Header */}
-      <div className="flex items-end justify-between">
-        <div>
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
           <p className="font-arabic text-gold-600 text-lg">إدارة العلماء</p>
           <h1 className="font-display text-ink-900 text-xl tracking-wide">Scholars</h1>
         </div>
         {tab === 'scholars' && (
-          <button onClick={openCreate} className="btn-gold text-xs py-2.5 px-4">
-            <Plus className="w-3.5 h-3.5" /> Add Scholar
+          <button onClick={openCreate} className="btn-gold text-xs py-2.5 px-4 flex-shrink-0">
+            <Plus className="w-3.5 h-3.5" /> Add<span className="hidden sm:inline">&nbsp;Scholar</span>
           </button>
         )}
       </div>
@@ -205,7 +208,35 @@ export default function AdminScholarsPage() {
               <p className="text-ink-400 font-body text-sm">No scholars yet.</p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Phones: one row per scholar with the actions always visible */}
+            <ul className="md:hidden divide-y divide-ink-100">
+              {scholars.map((s: any) => (
+                <li key={s.id} className="p-3 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-gold-400 to-gold-700 flex items-center justify-center flex-shrink-0">
+                    {s.pictureUrl
+                      ? <img src={s.pictureUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
+                      : <span className="text-white text-sm font-display">{s.name?.[0]}</span>}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-body font-medium text-ink-800 text-sm line-clamp-2">{s.name}</p>
+                    <p className="text-[11px] text-ink-400 font-body">
+                      {s._count?.books || 0} books · {s.userId ? (s.claimStatus === 'APPROVED' ? 'Linked account' : s.claimStatus) : 'Historical'}
+                    </p>
+                  </div>
+                  <button onClick={() => openEdit(s)} aria-label="Edit"
+                    className="p-2.5 text-gold-600 bg-gold-50 rounded-lg flex-shrink-0">
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button onClick={() => handleDelete(s.id, s.name)} aria-label="Delete"
+                    className="p-2.5 text-red-400 hover:bg-red-50 rounded-lg flex-shrink-0">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm min-w-[500px]">
                 <thead className="bg-ink-50 border-b border-ink-100">
                   <tr>
@@ -269,6 +300,7 @@ export default function AdminScholarsPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
@@ -278,7 +310,7 @@ export default function AdminScholarsPage() {
         <div className="space-y-4">
           {/* Stats */}
           {appStats && (
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
                 { label: 'Total',    value: appStats.total,    colour: 'text-ink-700' },
                 { label: 'Pending',  value: appStats.pending,  colour: 'text-amber-600' },

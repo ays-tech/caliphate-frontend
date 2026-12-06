@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Portal from '@/components/Portal';
 import { eventsApi, getErrorMessage } from '@/lib/api';
 import { Plus, Trash2, X, Calendar } from 'lucide-react';
 import { format } from 'date-fns';
@@ -114,8 +115,9 @@ export default function AdminEventsPage() {
 
       {/* Modal */}
       {showCreate && (
-        <div className="fixed inset-0 bg-ink-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-up">
+        <Portal>
+        <div className="fixed inset-0 bg-ink-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[90] px-3 pb-3 sm:px-4 sm:pb-0">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-y-auto overscroll-contain animate-fade-up max-h-[calc(100dvh-1.5rem)]">
             <div className="h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
             <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
               <div>
@@ -137,6 +139,7 @@ export default function AdminEventsPage() {
             </form>
           </div>
         </div>
+        </Portal>
       )}
     </div>
   );

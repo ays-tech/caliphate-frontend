@@ -162,9 +162,10 @@ h1, h2, h3 { font-family: 'Cinzel', serif; line-height: 1.3; }
 }
 
 /* ─── Input ─────────────────────────────────────────────────────────── */
-/* Padding in a zero-specificity rule so utilities like pl-10 (room for an icon) win */
-:where(.input-islamic) {
-  padding: 0.75rem 1rem;
+/* Padding lives in the components layer: it beats Tailwind's base reset (input { padding: 0 })
+   but comes before utilities, so pl-10 / py-2 etc. on an input still win */
+@layer components {
+  .input-islamic { padding: 0.75rem 1rem; }
 }
 .input-islamic {
   width: 100%;

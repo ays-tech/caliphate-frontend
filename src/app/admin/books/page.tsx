@@ -3,8 +3,11 @@
 import { useEffect, useState } from 'react';
 import { booksApi, scholarsApi, getErrorMessage } from '@/lib/api';
 import {
-  Plus, Trash2, Upload, Edit2, BookOpen, Mic, Video,
+  Plus, Trash2, Upload, Edit2, BookOpen, Mic, Video, Search, ChevronLeft, ChevronRight,
 } from 'lucide-react';
+import { hasArabic } from '@/lib/text';
+
+const PAGE_SIZE = 20;
 import toast from 'react-hot-toast';
 import { Modal, Label, BookFormBody, MAX_FILE_MB } from '@/components/books/BookForm';
 
@@ -26,6 +29,11 @@ export default function AdminBooksPage() {
   const [scholars, setScholars] = useState<any[]>([]);
   const [total,    setTotal]    = useState(0);
   const [loading,  setLoading]  = useState(true);
+  const [search,   setSearch]   = useState('');
+  const [query,    setQuery]    = useState('');   // search, debounced
+  const [status,   setStatus]   = useState('');
+  const [page,     setPage]     = useState(1);
+  const [pages,    setPages]    = useState(1);
 
   const [showCreate,  setShowCreate]  = useState(false);
   const [editingBook, setEditingBook] = useState<any | null>(null);
@@ -43,14 +51,21 @@ export default function AdminBooksPage() {
 
   const fetchBooks = async () => {
     setLoading(true);
-    try { const r = await booksApi.getAllAdmin({ limit: 50 }); setBooks(r.data.data); setTotal(r.data.total); }
-    finally { setLoading(false); }
+    try {
+      const r = await booksApi.getAllAdmin({
+        search: query || undefined, status: status || undefined, page, limit: PAGE_SIZE,
+      });
+      setBooks(r.data.data); setTotal(r.data.total); setPages(r.data.totalPages || 1);
+    } finally { setLoading(false); }
   };
 
+  useEffect(() => { scholarsApi.getAll().then(r => setScholars(r.data)); }, []);
+  // Wait for a pause in typing before searching; a new search starts from page 1
   useEffect(() => {
-    fetchBooks();
-    scholarsApi.getAll().then(r => setScholars(r.data));
-  }, []);
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
+  useEffect(() => { fetchBooks(); }, [query, status, page]);
 
   const openCreate = () => {
     setEditingBook(null); setBookForm(EMPTY_FORM);
@@ -159,16 +174,33 @@ export default function AdminBooksPage() {
   return (
     <div className="space-y-6 animate-fade-in">
 
-      <div className="flex items-end justify-between">
-        <div>
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
           <p className="font-arabic text-gold-600 text-lg">إدارة الكتب</p>
           <h1 className="font-display text-ink-900 text-xl tracking-wide">
             Books <span className="text-ink-400 font-body font-normal text-sm">({total})</span>
           </h1>
         </div>
-        <button onClick={openCreate} className="btn-gold text-xs py-2.5 px-4">
-          <Plus className="w-3.5 h-3.5" /> Upload Book
+        <button onClick={openCreate} className="btn-gold text-xs py-2.5 px-4 flex-shrink-0">
+          <Plus className="w-3.5 h-3.5" /> Upload<span className="hidden sm:inline">&nbsp;Book</span>
         </button>
+      </div>
+
+      {/* Search + status filter */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
+          <input type="search" dir="auto" value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search by title or scholar…" className="input-islamic pl-10" />
+        </div>
+        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
+          className="input-islamic sm:w-44">
+          <option value="">All statuses</option>
+          <option value="APPROVED">Approved</option>
+          <option value="PENDING">Pending</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="DRAFT">Draft</option>
+        </select>
       </div>
 
       {/* Table */}
@@ -179,10 +211,54 @@ export default function AdminBooksPage() {
         ) : books.length === 0 ? (
           <div className="text-center py-16">
             <p className="font-arabic text-gold-300 text-xl mb-2">لا توجد كتب</p>
-            <p className="text-ink-400 text-sm font-body">No books yet.</p>
+            <p className="text-ink-400 text-sm font-body">{query || status ? 'No books match.' : 'No books yet.'}</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phones: one card per book */}
+          <ul className="md:hidden divide-y divide-ink-100">
+            {books.map((book: any) => {
+              const ar = hasArabic(book.title);
+              return (
+                <li key={book.id} className="p-3 flex gap-3">
+                  <div className="w-12 h-16 rounded-lg overflow-hidden bg-gradient-to-br from-emerald-900 to-ink-900 flex items-center justify-center flex-shrink-0">
+                    {book.coverUrl
+                      ? <img src={book.coverUrl} alt="" className="w-full h-full object-cover object-top" loading="lazy" />
+                      : <BookOpen className="w-4 h-4 text-gold-400 opacity-60" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p dir="auto" lang={ar ? 'ar' : undefined}
+                      className={`text-ink-800 line-clamp-2 ${ar ? 'font-arabic text-base leading-snug' : 'font-body font-medium text-sm'}`}>
+                      {book.title}
+                    </p>
+                    <p className="text-[11px] text-ink-400 font-body truncate">{book.scholar?.name}</p>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      <span className={statusStyle[book.status]}>{book.status}</span>
+                      <span className="text-[10px] bg-ink-100 text-ink-600 px-1.5 py-0.5 rounded font-body">{book.language || '—'}</span>
+                      <span className="text-[10px] text-ink-400 font-body">{book._count?.volumes || 0} vol</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-2">
+                      <button onClick={() => openEdit(book)}
+                        className="flex items-center gap-1 text-xs bg-gold-50 text-gold-700 border border-gold-100 px-3 py-2 rounded-lg font-body">
+                        <Edit2 className="w-3.5 h-3.5" /> Edit
+                      </button>
+                      <button onClick={() => setShowVolume(book.id)}
+                        className="flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-2 rounded-lg font-body">
+                        <Upload className="w-3.5 h-3.5" /> Volume
+                      </button>
+                      <button onClick={() => handleDelete(book.id, book.title)} aria-label="Delete"
+                        className="ml-auto text-red-400 p-2 rounded-lg hover:bg-red-50">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Tablets and up: table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm min-w-[700px]">
               <thead className="bg-ink-50 border-b border-ink-100">
                 <tr>
@@ -203,7 +279,7 @@ export default function AdminBooksPage() {
                       </div>
                     </td>
                     <td className="px-3 py-3.5">
-                      <p className="font-body font-medium text-ink-800 truncate max-w-[150px]">{book.title}</p>
+                      <p dir="auto" className="font-body font-medium text-ink-800 truncate max-w-[260px]">{book.title}</p>
                       {book.description && <p className="text-[11px] text-ink-400 truncate max-w-[150px]">{book.description}</p>}
                     </td>
                     <td className="px-3 py-3.5 text-ink-500 font-body text-xs">{book.scholar?.name}</td>
@@ -236,8 +312,24 @@ export default function AdminBooksPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
+
+      {/* Pagination */}
+      {pages > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading}
+            className="btn-ghost py-2 px-3 text-xs disabled:opacity-40">
+            <ChevronLeft className="w-4 h-4" /> Prev
+          </button>
+          <p className="text-xs text-ink-500 font-body">Page {page} of {pages}</p>
+          <button onClick={() => setPage(p => Math.min(pages, p + 1))} disabled={page >= pages || loading}
+            className="btn-ghost py-2 px-3 text-xs disabled:opacity-40">
+            Next <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* CREATE modal */}
       {showCreate && (

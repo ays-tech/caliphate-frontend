@@ -1,7 +1,7 @@
 // ── Cache names — bump version to force SW update ─────────────────────
-const CACHE_VERSION = 'makhtaba-v5';
-const API_CACHE     = 'makhtaba-api-v5';
-const IMG_CACHE     = 'makhtaba-img-v5';
+const CACHE_VERSION = 'makhtaba-v6';
+const API_CACHE     = 'makhtaba-api-v6';
+const IMG_CACHE     = 'makhtaba-img-v6';
 
 // ── Backend API origin — passed by ServiceWorkerRegistrar as ?api=<url> ─
 const API_ORIGIN = (() => {
@@ -109,10 +109,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // ── 4. Static assets (JS, CSS, fonts) — stale-while-revalidate ────────
-  //    Serve from cache immediately, update cache in background.
-  //    Next.js assets have content-hashed filenames so stale is safe.
-  event.respondWith(staleWhileRevalidate(req, CACHE_VERSION));
+  // ── 4. Content-hashed build files — stale-while-revalidate ────────────
+  //    /_next/static/* names change with every build, so a cached copy is never stale.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/')) {
+    event.respondWith(staleWhileRevalidate(req, CACHE_VERSION));
+    return;
+  }
+
+  // ── 5. Everything else (Next.js page data "?_rsc=", manifest, …) — network first ──
+  //    These keep the same URL across deploys; serving them from cache showed old
+  //    pages after an update. Cache is only a fallback for offline use.
+  event.respondWith(networkFirst(req, CACHE_VERSION, 4000));
 });
 
 // ── Cache strategies ───────────────────────────────────────────────────

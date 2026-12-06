@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useRef } from 'react';
+import Portal from '@/components/Portal';
 import {
   Upload, X, FileText, BookOpen, AlertCircle,
   Image as ImgIcon, Mic, Video,
@@ -33,8 +34,9 @@ export function Modal({ title, arabic, onClose, children }: {
   title: string; arabic?: string; onClose: () => void; children: React.ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 bg-ink-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-up">
+    <Portal>
+    <div className="fixed inset-0 bg-ink-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[90] px-3 pb-3 sm:px-4 sm:pb-0">
+      <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden animate-fade-up flex flex-col max-h-[calc(100dvh-1.5rem)]">
         <div className="h-0.5 bg-gradient-to-r from-transparent via-gold-400 to-transparent" />
         <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
           <div>
@@ -45,9 +47,10 @@ export function Modal({ title, arabic, onClose, children }: {
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-5 max-h-[85vh] overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
+    </Portal>
   );
 }
 

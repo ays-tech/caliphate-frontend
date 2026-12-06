@@ -346,7 +346,7 @@ export default function ScholarDashboardPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
         {[
           { label: 'Drafts',   value: counts.draft,    colour: 'text-ink-700' },
           { label: 'Pending',  value: counts.pending,  colour: 'text-amber-600' },

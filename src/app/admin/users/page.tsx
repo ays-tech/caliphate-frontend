@@ -62,7 +62,54 @@ export default function AdminUsersPage() {
             {[...Array(5)].map((_, i) => <div key={i} className="skeleton h-14" />)}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Phones: one card per user */}
+          <ul className="md:hidden divide-y divide-ink-100">
+            {users.map((u: any) => (
+              <li key={u.id} className="p-3 flex items-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gold-400 to-gold-700 flex items-center justify-center flex-shrink-0">
+                  <span className="text-white text-xs font-display">{u.name?.[0]}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-body font-medium text-ink-800 text-sm truncate">
+                    {u.name} {u.id === me?.id && <span className="text-[10px] text-ink-400">(you)</span>}
+                  </p>
+                  <p className="text-xs text-ink-500 font-body truncate">{u.email}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-body font-medium ${roleBadge[u.role]}`}>
+                      {u.role.replace('_', ' ')}
+                    </span>
+                    {u.approved
+                      ? <span className="flex items-center gap-1 text-[11px] text-emerald-600 font-body"><UserCheck className="w-3 h-3" /> Active</span>
+                      : <span className="flex items-center gap-1 text-[11px] text-amber-600 font-body"><UserX className="w-3 h-3" /> Pending</span>}
+                    <span className="text-[11px] text-ink-400 font-body">Joined {format(new Date(u.createdAt), 'MMM d, yyyy')}</span>
+                  </div>
+                  {u.id !== me?.id && u.role !== 'SUPER_ADMIN' && (
+                    <div className="flex items-center gap-1.5 mt-2">
+                      {u.role === 'ADMIN' && !u.approved && (
+                        <button onClick={() => approve(u.id, u.name)} disabled={actionId === u.id}
+                          className="flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 border border-emerald-100 px-3 py-2 rounded-lg font-body disabled:opacity-50">
+                          <UserCheck className="w-3.5 h-3.5" /> Approve
+                        </button>
+                      )}
+                      {u.role === 'USER' && (
+                        <button onClick={() => promote(u.id, u.name)} disabled={actionId === u.id}
+                          className="flex items-center gap-1 text-xs bg-gold-50 text-gold-700 border border-gold-100 px-3 py-2 rounded-lg font-body disabled:opacity-50">
+                          <Shield className="w-3.5 h-3.5" /> Make admin
+                        </button>
+                      )}
+                      <button onClick={() => deleteUser(u.id, u.name)} disabled={actionId === u.id} aria-label="Delete"
+                        className="ml-auto text-red-400 p-2 rounded-lg hover:bg-red-50 disabled:opacity-50">
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-sm min-w-[560px]">
               <thead className="bg-ink-50 border-b border-ink-100">
                 <tr>
@@ -126,6 +173,7 @@ export default function AdminUsersPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     </div>

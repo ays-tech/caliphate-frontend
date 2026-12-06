@@ -117,7 +117,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {sidebarOpen && (
-        <div className="md:hidden fixed inset-0 z-50 flex">
+        <div className="md:hidden fixed inset-0 z-[90] flex">
           <div className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)} />
           <aside className="relative w-64 bg-ink-950 border-r border-ink-800
@@ -144,8 +144,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </p>
       </div>
 
-      <div className="md:ml-56 flex-1 pt-11 md:pt-0">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-6">
+      <div className="md:ml-56 flex-1 min-w-0 pt-11 md:pt-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-6 pb-24 md:pb-6">
           {children}
         </div>
       </div>
