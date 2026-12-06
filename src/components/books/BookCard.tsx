@@ -28,7 +28,7 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
       <div className="card overflow-hidden h-full">
         {/* Cover */}
         <div
-          className="relative h-44 sm:h-48 overflow-hidden bg-gradient-to-br from-emerald-900 via-ink-900 to-ink-950"
+          className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-emerald-900 via-ink-900 to-ink-950"
           style={{
             backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d4900f' fill-opacity='0.3'%3E%3Cpolygon points='20,2 24,14 37,14 27,22 31,35 20,27 9,35 13,22 3,14 16,14'/%3E%3C/g%3E%3C/svg%3E")`,
           }}
@@ -39,7 +39,7 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
               alt={book.title}
               loading="lazy"
               decoding="async"
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -55,10 +55,11 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
             </div>
           )}
 
-          {book._count && book._count.volumes > 0 && (
+          {/* Most books are a single volume: only flag the ones with several */}
+          {book._count && book._count.volumes > 1 && (
             <div className="absolute top-2.5 right-2.5">
               <span className="text-[10px] font-body px-2 py-0.5 rounded-full bg-ink-950/70 text-ink-300 backdrop-blur-sm">
-                {book._count.volumes} vol{book._count.volumes !== 1 ? 's' : ''}
+                {book._count.volumes} vols
               </span>
             </div>
           )}
@@ -86,9 +87,11 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
             </p>
           )}
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1 text-[11px] text-ink-400">
-              <Eye className="w-3 h-3" /> {book.readCount.toLocaleString()}
-            </span>
+            {book.readCount > 0 ? (
+              <span className="flex items-center gap-1 text-[11px] text-ink-400">
+                <Eye className="w-3 h-3" /> {book.readCount.toLocaleString()}
+              </span>
+            ) : <span />}
             <span className="text-[11px] text-gold-600 font-display tracking-wide opacity-0 group-hover:opacity-100 transition-opacity">
               Read →
             </span>

@@ -145,6 +145,7 @@ export default function HomePage() {
   const [recent,   setRecent]    = useState<any[]>([]);
   const [scholars, setScholars]  = useState<any[]>([]);
   const [events,   setEvents]    = useState<any[]>([]);
+  const [counts,   setCounts]    = useState<{ books: number; scholars: number } | null>(null);
   const [search,   setSearch]    = useState('');
   const [loading,  setLoading]   = useState(true);
   const [searching, setSearching] = useState(false);
@@ -156,12 +157,14 @@ export default function HomePage() {
       booksApi.getRecent(6),
       scholarsApi.getAll(),
       eventsApi.getUpcoming(),
+      booksApi.getAll({ limit: 1 }),
     ])
-      .then(([mr, rc, sc, ev]) => {
+      .then(([mr, rc, sc, ev, all]) => {
         setMostRead(mr.data);
         setRecent(rc.data);
         setScholars(sc.data.slice(0, 6));
         setEvents(ev.data);
+        setCounts({ books: all.data.total ?? 0, scholars: sc.data.length });
       })
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -245,8 +248,8 @@ export default function HomePage() {
           {/* Stats — plain text, no symbols that render as emoji */}
           <div className="flex items-center justify-center gap-10 mt-8">
             {[
-              { label: 'BOOKS',       value: '100+' },
-              { label: 'SCHOLARS',    value: scholars.length > 0 ? `${scholars.length}+` : '—' },
+              { label: 'BOOKS',       value: counts ? counts.books.toLocaleString() : '—' },
+              { label: 'SCHOLARS',    value: counts ? String(counts.scholars) : '—' },
               { label: 'FREE ACCESS', value: 'Open' },
             ].map(({ label, value }) => (
               <div key={label} className="text-center">

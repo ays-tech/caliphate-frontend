@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { X, Share, PlusSquare, Smartphone } from 'lucide-react';
 
 type Platform = 'ios' | 'android' | 'desktop' | null;
@@ -11,6 +12,32 @@ function detectPlatform(): Platform {
   if (/iphone|ipad|ipod/.test(ua)) return 'ios';
   if (/android/.test(ua))          return 'android';
   return 'desktop';
+}
+
+const DISMISS_KEY = 'pwa-banner-dismissed-at';
+const VIEWS_KEY   = 'pwa-page-views';
+const DISMISS_DAYS = 30;
+
+// localStorage can be missing or throw (private mode); never let that break the page
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } },
+};
+
+function recentlyDismissed(): boolean {
+  const at = Number(store.get(DISMISS_KEY) || 0);
+  return at > 0 && Date.now() - at < DISMISS_DAYS * 86_400_000;
+}
+
+// Only ask once someone is actually using the library: opened a book
+// (the PDF reader saves "reader:*" keys) or looked at 3+ pages
+function isEngaged(): boolean {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      if (localStorage.key(i)?.startsWith('reader:')) return true;
+    }
+  } catch { /* ignore */ }
+  return Number(store.get(VIEWS_KEY) || 0) >= 3;
 }
 
 function isInStandaloneMode(): boolean {
@@ -26,38 +53,37 @@ export default function PWAInstallBanner() {
   const [platform, setPlatform] = useState<Platform>(null);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const pathname = usePathname();
+  const [engaged, setEngaged] = useState(false);
 
+  // Count page views; re-check engagement on every navigation
   useEffect(() => {
-    // Don't show if already installed
-    if (isInStandaloneMode()) return;
+    store.set(VIEWS_KEY, String(Number(store.get(VIEWS_KEY) || 0) + 1));
+    setEngaged(isEngaged());
+  }, [pathname]);
 
-    // Don't show if user dismissed in this session
-    const dismissed = sessionStorage.getItem('pwa-banner-dismissed');
-    if (dismissed) return;
-
-    const p = detectPlatform();
-    setPlatform(p);
-
-    // Android / Chrome: catch the native install prompt
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      if (p === 'android' || p === 'desktop') setShow(true);
-    };
+  // Catch the native install prompt as soon as the browser offers it (it fires once)
+  useEffect(() => {
+    setPlatform(detectPlatform());
+    const handler = (e: Event) => { e.preventDefault(); setDeferredPrompt(e); };
     window.addEventListener('beforeinstallprompt', handler);
-
-    // iOS: show our custom guide (no native prompt available)
-    if (p === 'ios') {
-      const timer = setTimeout(() => setShow(true), 3000);
-      return () => { clearTimeout(timer); window.removeEventListener('beforeinstallprompt', handler); };
-    }
-
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
+  // Decide whether to show: not installed, not dismissed recently, and engaged
+  useEffect(() => {
+    if (!platform || isInStandaloneMode() || recentlyDismissed() || !engaged) return;
+    if ((platform === 'android' || platform === 'desktop') && deferredPrompt) { setShow(true); return; }
+    // iOS has no native prompt: show our guide after a short pause
+    if (platform === 'ios') {
+      const timer = setTimeout(() => setShow(true), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [platform, engaged, deferredPrompt]);
+
   const dismiss = () => {
     setShow(false);
-    sessionStorage.setItem('pwa-banner-dismissed', '1');
+    store.set(DISMISS_KEY, String(Date.now()));
   };
 
   const handleInstall = async () => {

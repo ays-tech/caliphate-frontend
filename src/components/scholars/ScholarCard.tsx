@@ -39,7 +39,7 @@ export default function ScholarCard({ scholar }: ScholarCardProps) {
           as="h3"
           text={scholar.name}
           className="text-ink-900 group-hover:text-gold-700 transition-colors text-center"
-          latinClassName="font-display text-xs sm:text-sm leading-snug line-clamp-2"
+          latinClassName="font-body font-bold text-sm leading-snug line-clamp-2"
           arabicClassName="text-sm sm:text-base text-ink-600 line-clamp-1"
         />
 

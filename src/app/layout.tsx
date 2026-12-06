@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import BottomNav from '@/components/layout/BottomNav';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
+import Footer from '@/components/layout/Footer';
 
 export const viewport: Viewport = {
   themeColor:  '#14532d',
@@ -64,7 +65,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }}
           />
           <Navbar />
-          <main className="pb-20 md:pb-0">{children}</main>
+          <div className="pb-20 md:pb-0">
+            <main>{children}</main>
+            <Footer />
+          </div>
           <BottomNav />
 
           {/* PWA install prompt — shows on mobile if app not installed */}
