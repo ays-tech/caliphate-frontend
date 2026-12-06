@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { booksApi, scholarsApi } from '@/lib/api';
 import BookCard from '@/components/books/BookCard';
 import { useDebounce } from '@/hooks/useDebounce';
-import { Search, SlidersHorizontal, X, Loader2 } from 'lucide-react';
+import { Search, X, Loader2 } from 'lucide-react';
+import { splitBilingual } from '@/lib/text';
+
+const PAGE_SIZE = 18;
 
 export default function BooksPage() {
   const [books,      setBooks]      = useState<any[]>([]);
@@ -13,7 +16,9 @@ export default function BooksPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [page,       setPage]       = useState(1);
   const [loading,    setLoading]    = useState(true);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const requestId = useRef(0);          // ignore answers to superseded requests
+  const sentinel  = useRef<HTMLDivElement>(null);
 
   const [search,    setSearch]    = useState('');
   const [scholarId, setScholarId] = useState('');
@@ -37,20 +42,36 @@ export default function BooksPage() {
   // Debounce the text search — fires 400ms after the user stops typing
   const debouncedSearch = useDebounce(search, 400);
 
+  // Page 1 replaces the list; later pages are appended (endless scrolling)
   const fetchBooks = async (p = 1, s = debouncedSearch) => {
-    setLoading(true);
+    const id = ++requestId.current;
+    p === 1 ? setLoading(true) : setLoadingMore(true);
     try {
       const res = await booksApi.getAll({
-        search: s, scholarId, type, page: p, limit: 12,
+        search: s || undefined, scholarId: scholarId || undefined, type: type || undefined,
+        page: p, limit: PAGE_SIZE,
       });
-      setBooks(res.data.data);
+      if (id !== requestId.current) return;
+      setBooks(prev => (p === 1 ? res.data.data : [...prev, ...res.data.data]));
       setTotal(res.data.total);
       setTotalPages(res.data.totalPages);
       setPage(p);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) { setLoading(false); setLoadingMore(false); }
     }
   };
+
+  const hasMore = page < totalPages;
+  const loadMore = () => { if (hasMore && !loading && !loadingMore) fetchBooks(page + 1); };
+
+  // Load the next page when the sentinel below the grid comes near the screen
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) loadMore(); }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  });
 
   // Load scholars for filter dropdown once
   useEffect(() => {
@@ -77,102 +98,75 @@ export default function BooksPage() {
   const hasFilters = search || scholarId || type;
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in">
+    <div className="max-w-6xl mx-auto px-4 py-5 md:py-8 animate-fade-in">
 
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-3 md:mb-6">
         <p className="font-arabic text-gold-600 text-xl">مكتبة الكتب</p>
         <h1 className="font-display text-ink-900 text-2xl sm:text-3xl tracking-wide">The Book Library</h1>
       </div>
 
-      {/* Search + filter bar */}
-      <div className="bg-white rounded-2xl border border-ink-200 shadow-card p-4 mb-6">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title or scholar…"
-              className="input-islamic pl-10 pr-10"
-              dir="auto"
-            />
-            {/* Spinner inside input while debounce is pending */}
-            {search !== debouncedSearch && (
-              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gold-400 animate-spin" />
-            )}
-          </div>
-          <button
-            onClick={() => setFiltersOpen(!filtersOpen)}
-            className={`flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-sm transition-colors ${
-              filtersOpen || hasFilters
-                ? 'border-gold-400 bg-gold-50 text-gold-700'
-                : 'border-ink-200 text-ink-500 hover:border-gold-300 hover:text-gold-600'
-            }`}
-          >
-            <SlidersHorizontal className="w-4 h-4" />
-            <span className="hidden sm:block font-body text-xs">Filter</span>
-            {(scholarId || type) && (
-              <span className="w-1.5 h-1.5 rounded-full bg-gold-500 flex-shrink-0" />
-            )}
-          </button>
+      {/* Search + filter chips — stays under the navbar while scrolling */}
+      <div className="sticky z-30 -mx-4 px-4 pt-2 pb-3 mb-3 bg-parchment/95 backdrop-blur-md md:static md:mx-0 md:px-0 md:pt-0 md:bg-transparent md:backdrop-blur-none"
+        style={{ top: 'var(--nav-h)' }}>
+        <div className="relative">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by title or scholar…"
+            className="input-islamic pl-10 pr-10 shadow-card"
+            dir="auto"
+          />
+          {search !== debouncedSearch ? (
+            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gold-400 animate-spin" />
+          ) : search ? (
+            <button onClick={() => setSearch('')} aria-label="Clear search"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 text-ink-400 active:text-ink-700">
+              <X className="w-4 h-4" />
+            </button>
+          ) : null}
         </div>
 
-        {filtersOpen && (
-          <div className="mt-4 pt-4 border-t border-ink-100 grid sm:grid-cols-2 gap-3 animate-fade-in">
-            <div>
-              <label className="block font-display text-ink-600 text-[10px] tracking-widest mb-1.5 uppercase">Scholar</label>
-              <select
-                value={scholarId}
-                onChange={(e) => setScholarId(e.target.value)}
-                className="input-islamic text-sm"
-              >
-                <option value="">All Scholars</option>
-                {scholars.map((s: any) => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-display text-ink-600 text-[10px] tracking-widest mb-1.5 uppercase">Type</label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                className="input-islamic text-sm"
-              >
-                <option value="">All Types</option>
-                <option value="PUBLISHED">Published</option>
-                <option value="UNPUBLISHED">Manuscript</option>
-              </select>
-            </div>
-            {hasFilters && (
-              <div className="sm:col-span-2">
-                <button
-                  onClick={clearFilters}
-                  className="btn-ghost text-xs py-2 px-4 flex items-center gap-1"
-                >
-                  <X className="w-3 h-3" /> Clear all filters
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        {/* Type and scholar chips: one swipeable row */}
+        <div className="flex gap-2 overflow-x-auto no-scrollbar mt-2.5 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap">
+          {[
+            { v: '', label: 'All' },
+            { v: 'PUBLISHED', label: 'Published' },
+            { v: 'UNPUBLISHED', label: 'Manuscripts' },
+          ].map(({ v, label }) => (
+            <Chip key={label} active={type === v} onClick={() => setType(v)}>{label}</Chip>
+          ))}
+          <span className="w-px bg-ink-200 my-1 flex-shrink-0" aria-hidden />
+          {scholars.filter((s: any) => (s._count?.books || 0) > 0).map((s: any) => {
+            const n = splitBilingual(s.name);
+            return (
+              <Chip key={s.id} active={scholarId === s.id} onClick={() => setScholarId(scholarId === s.id ? '' : s.id)}>
+                {n.latin || n.arabic} <span className="opacity-60 ml-1">{s._count.books}</span>
+              </Chip>
+            );
+          })}
+        </div>
       </div>
 
       {/* Results count */}
       <p className="text-xs text-ink-400 font-body mb-4 px-1">
         {loading
           ? 'Searching…'
-          : `${total.toLocaleString()} book${total !== 1 ? 's' : ''} found`
+          : `${total.toLocaleString()} book${total !== 1 ? 's' : ''}${hasFilters ? ' found' : ''}`
         }
+        {hasFilters && !loading && (
+          <button onClick={clearFilters} className="ml-2 text-gold-700 underline underline-offset-2">Clear</button>
+        )}
       </p>
 
       {/* Grid */}
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {[...Array(12)].map((_, i) => (
-            <div key={i} className="h-56 skeleton" style={{ animationDelay: `${i * 0.05}s` }} />
+            <div key={i} className="aspect-[3/5] skeleton rounded-2xl" style={{ animationDelay: `${i * 0.05}s` }} />
           ))}
         </div>
       ) : books.length === 0 ? (
@@ -186,24 +180,34 @@ export default function BooksPage() {
         </div>
       )}
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-1.5 mt-10 flex-wrap">
-          {[...Array(totalPages)].map((_, i) => (
-            <button
-              key={i}
-              onClick={() => fetchBooks(i + 1)}
-              className={`w-9 h-9 rounded-xl text-sm font-display tracking-wide transition-all ${
-                page === i + 1
-                  ? 'bg-gradient-to-br from-gold-400 to-gold-700 text-white shadow-glow-gold'
-                  : 'bg-white border border-ink-200 text-ink-500 hover:border-gold-300 hover:text-gold-700'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
+      {/* Endless scrolling: the sentinel triggers the next page */}
+      <div ref={sentinel} aria-hidden />
+      {!loading && books.length > 0 && (
+        <div className="flex justify-center py-8">
+          {loadingMore ? (
+            <span className="flex items-center gap-2 text-xs text-ink-400 font-body">
+              <Loader2 className="w-4 h-4 animate-spin text-gold-500" /> Loading more…
+            </span>
+          ) : hasMore ? (
+            <button onClick={loadMore} className="btn-ghost text-xs py-2.5 px-5">Load more</button>
+          ) : total > PAGE_SIZE ? (
+            <p className="font-arabic text-gold-500 text-lg">✦ <span className="font-body text-xs text-ink-400">All {total.toLocaleString()} books shown</span> ✦</p>
+          ) : null}
         </div>
       )}
     </div>
+  );
+}
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-pressed={active}
+      className={`tap flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-body whitespace-nowrap border transition-colors ${
+        active
+          ? 'bg-ink-950 text-gold-300 border-ink-950 shadow-sm'
+          : 'bg-white text-ink-600 border-ink-200'
+      }`}>
+      {children}
+    </button>
   );
 }

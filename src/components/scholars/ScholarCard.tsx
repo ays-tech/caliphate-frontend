@@ -14,7 +14,7 @@ interface ScholarCardProps {
 
 export default function ScholarCard({ scholar }: ScholarCardProps) {
   return (
-    <Link href={`/scholars/${scholar.id}`} className="block group">
+    <Link href={`/scholars/${scholar.id}`} className="block group tap h-full">
       <div className="card p-4 text-center h-full flex flex-col items-center gap-2.5">
         {/* Avatar with gold ring */}
         <div className="relative w-16 h-16 rounded-full flex-shrink-0">

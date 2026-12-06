@@ -112,6 +112,12 @@ function MosqueSVG() {
   );
 }
 // ── Section header ───────────────────────────────────────────────────
+// Phones: a row you swipe sideways (cards snap into place, the next one peeks in);
+// tablets and up: the usual grid
+const ROW = 'flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory -mx-4 px-4 pb-2 ' +
+            'sm:grid sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible';
+const ROW_ITEM = 'w-[40vw] max-w-[180px] flex-shrink-0 snap-start scroll-ml-4 sm:w-auto sm:max-w-none';
+
 function SectionHeader({ title, arabic, href }: { title: string; arabic?: string; href: string }) {
   return (
     <div className="flex items-end justify-between mb-5">
@@ -131,9 +137,9 @@ function SectionHeader({ title, arabic, href }: { title: string; arabic?: string
 
 function SkeletonCards({ count = 6, h = 'h-56' }: { count?: number; h?: string }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+    <div className={ROW}>
       {[...Array(count)].map((_, i) => (
-        <div key={i} className={`${h} skeleton rounded-xl`} style={{ animationDelay: `${i * 0.08}s` }} />
+        <div key={i} className={`${h} ${ROW_ITEM} skeleton rounded-xl`} style={{ animationDelay: `${i * 0.08}s` }} />
       ))}
     </div>
   );
@@ -279,8 +285,8 @@ export default function HomePage() {
             {loading ? <SkeletonCards count={6} /> : mostRead.length === 0 ? (
               <p className="text-ink-400 text-sm font-body py-8 text-center">No books yet.</p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 stagger">
-                {mostRead.map((book) => <BookCard key={book.id} book={book} />)}
+              <div className={ROW}>
+                {mostRead.map((book) => <BookCard key={book.id} book={book} className={ROW_ITEM} />)}
               </div>
             )}
           </section>
@@ -294,8 +300,8 @@ export default function HomePage() {
             {loading ? <SkeletonCards count={6} /> : recent.length === 0 ? (
               <p className="text-ink-400 text-sm font-body py-8 text-center">No books yet.</p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 stagger">
-                {recent.map((book) => <BookCard key={book.id} book={book} />)}
+              <div className={ROW}>
+                {recent.map((book) => <BookCard key={book.id} book={book} className={ROW_ITEM} />)}
               </div>
             )}
           </section>
@@ -306,8 +312,8 @@ export default function HomePage() {
             {loading ? <SkeletonCards count={6} h="h-40" /> : scholars.length === 0 ? (
               <p className="text-ink-400 text-sm font-body py-8 text-center">No scholars yet.</p>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 stagger">
-                {scholars.map((s) => <ScholarCard key={s.id} scholar={s} />)}
+              <div className={ROW}>
+                {scholars.map((s) => <div key={s.id} className={ROW_ITEM}><ScholarCard scholar={s} /></div>)}
               </div>
             )}
           </section>

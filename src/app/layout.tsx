@@ -9,7 +9,7 @@ import PWAInstallBanner from '@/components/PWAInstallBanner';
 import Footer from '@/components/layout/Footer';
 
 export const viewport: Viewport = {
-  themeColor:  '#14532d',
+  themeColor:  '#251e1a',
   width:       'device-width',
   initialScale: 1,
   viewportFit: 'cover',

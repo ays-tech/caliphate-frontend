@@ -24,7 +24,7 @@ export default function BookCard({ book, className = '' }: BookCardProps) {
   const scholarIsArabic = hasArabic(scholarName);
 
   return (
-    <Link href={`/books/${book.id}`} className={`block group ${className}`}>
+    <Link href={`/books/${book.id}`} className={`block group tap ${className}`}>
       <div className="card overflow-hidden h-full">
         {/* Cover */}
         <div

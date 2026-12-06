@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { booksApi } from '@/lib/api';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
@@ -9,6 +9,7 @@ import {
   Image as ImageIcon, BookOpen, ChevronRight, Sparkles, Mic, Video,
 } from 'lucide-react';
 import BiText from '@/components/BiText';
+import Portal from '@/components/Portal';
 import dynamic from 'next/dynamic';
 
 // pdf.js only runs in the browser
@@ -31,6 +32,24 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
   const [loading, setLoading] = useState(true);
   const [selectedVol, setSelectedVol] = useState<any>(null);
   const [dlLoading, setDlLoading] = useState<string | null>(null);
+  const readerRef = useRef<HTMLDivElement>(null);
+  const [readerVisible, setReaderVisible] = useState(true);
+  const [savedPage, setSavedPage] = useState(0);
+
+  // Floating "Read" button: shown while the reader is off screen
+  useEffect(() => {
+    const el = readerRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setReaderVisible(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [selectedVol]);
+
+  // The PDF reader remembers the last page per volume
+  useEffect(() => {
+    if (!selectedVol) return;
+    try { setSavedPage(Number(localStorage.getItem(`reader:${selectedVol.id}`)) || 0); } catch { /* ignore */ }
+  }, [selectedVol, readerVisible]);
 
   useEffect(() => {
     booksApi.getOne(params.id)
@@ -81,25 +100,35 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
       </nav>
 
       {/* Book hero card */}
-      <div className="bg-white rounded-2xl border border-ink-200 shadow-card overflow-hidden mb-6">
+      <div className="relative bg-white rounded-2xl border border-ink-200 shadow-card overflow-hidden mb-6">
+        {/* Phones: soft blurred copy of the cover behind it */}
+        {book.coverUrl && (
+          <div aria-hidden className="sm:hidden absolute inset-x-0 top-0 h-56 opacity-40 pointer-events-none"
+            style={{
+              backgroundImage: `url("${book.coverUrl}")`, backgroundSize: 'cover', backgroundPosition: 'center',
+              filter: 'blur(28px) saturate(1.2)', transform: 'scale(1.3)',
+              maskImage: 'linear-gradient(to bottom, black 40%, transparent)',
+              WebkitMaskImage: 'linear-gradient(to bottom, black 40%, transparent)',
+            }} />
+        )}
         {/* Gold top bar */}
         <div className="h-1 bg-gradient-to-r from-transparent via-gold-500 to-transparent" />
 
-        <div className="p-5 sm:p-7 flex flex-col sm:flex-row gap-6">
+        <div className="relative p-5 sm:p-7 flex flex-col sm:flex-row gap-5 sm:gap-6">
           {/* Cover */}
-          <div className="w-full sm:w-36 h-52 sm:h-48 rounded-xl overflow-hidden bg-gradient-to-br from-emerald-900 via-ink-900 to-ink-950 flex-shrink-0 shadow-lg flex items-center justify-center relative"
+          <div className="w-40 mx-auto sm:mx-0 sm:w-36 aspect-[3/4] rounded-xl overflow-hidden bg-gradient-to-br from-emerald-900 via-ink-900 to-ink-950 flex-shrink-0 shadow-lg flex items-center justify-center relative"
             style={{
               backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d4900f' fill-opacity='0.12'%3E%3Cpolygon points='20,2 24,14 37,14 27,22 31,35 20,27 9,35 13,22 3,14 16,14'/%3E%3C/g%3E%3C/svg%3E")`,
             }}
           >
             {book.coverUrl
-              ? <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" />
+              ? <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover object-top" />
               : <BookMarked className="w-14 h-14 text-gold-400 opacity-60 animate-float" />
             }
           </div>
 
           {/* Meta */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 text-center sm:text-left">
             <BiText
               as="h1"
               text={book.title}
@@ -117,7 +146,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
               </Link>
             )}
 
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap justify-center sm:justify-start gap-2 mb-4">
               <span className="text-[11px] bg-ink-100 text-ink-600 px-2 py-0.5 rounded-full font-body">
                 {book.type === 'PUBLISHED' ? 'Published' : 'Manuscript'}
               </span>
@@ -127,7 +156,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
             </div>
 
             {book.description && (
-              <p className="text-sm text-ink-600 font-body leading-relaxed border-l-2 border-gold-300 pl-3">
+              <p className="text-sm text-ink-600 font-body leading-relaxed border-l-2 border-gold-300 pl-3 text-left">
                 {book.description}
               </p>
             )}
@@ -162,7 +191,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p
-                      className={`truncate ${hasArabic(vol.title) ? 'font-arabic text-base' : 'text-sm font-body font-medium'} ${isSelected ? 'text-gold-800' : 'text-ink-800'}`}
+                      className={`line-clamp-2 ${hasArabic(vol.title) ? 'font-arabic text-base leading-snug' : 'text-sm font-body font-medium'} ${isSelected ? 'text-gold-800' : 'text-ink-800'}`}
                       dir="auto"
                     >
                       {vol.title}
@@ -172,10 +201,11 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDownload(vol.id); }}
                     disabled={dlLoading === vol.id}
-                    className="flex items-center gap-1.5 text-xs btn-gold py-1.5 px-3"
+                    aria-label="Download"
+                    className="flex items-center gap-1.5 text-xs btn-gold py-2 px-3"
                   >
-                    <Download className="w-3 h-3" />
-                    {dlLoading === vol.id ? '…' : 'Download'}
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{dlLoading === vol.id ? '…' : 'Download'}</span>
                   </button>
                 </div>
               );
@@ -186,7 +216,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
 
       {/* Reader */}
       {selectedVol && (
-        <div className="bg-white rounded-2xl border border-ink-200 shadow-card overflow-hidden">
+        <div ref={readerRef} className="bg-white rounded-2xl border border-ink-200 shadow-card overflow-hidden scroll-mt-20">
           <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-gold-500" />
@@ -202,7 +232,7 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
             </span>
           </div>
 
-          <div className="p-4">
+          <div className="p-2 sm:p-4">
             {selectedVol.fileType === 'pdf' ? (
               <PdfReader
                 key={selectedVol.id}
@@ -235,6 +265,26 @@ export default function BookDetailPage({ params }: { params: { id: string } }) {
             )}
           </div>
         </div>
+      )}
+
+      {/* Floating read button, above the bottom nav on phones */}
+      {selectedVol && (
+        <Portal>
+        <button
+          onClick={() => readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className={`fixed left-1/2 z-40 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] md:bottom-8 btn-gold shadow-xl py-3 px-6 text-xs whitespace-nowrap transition-all duration-300 ${
+            readerVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+          style={{
+            transform: `translateX(-50%) translateY(${readerVisible ? '1rem' : '0'})`,
+          }}
+          aria-hidden={readerVisible}
+          tabIndex={readerVisible ? -1 : 0}
+        >
+          <BookOpen className="w-4 h-4" />
+          {savedPage > 1 ? `Continue reading · p. ${savedPage}` : 'Start reading'}
+        </button>
+        </Portal>
       )}
 
       {book.volumes?.length === 0 && (

@@ -27,7 +27,26 @@
 /* ─── Base ──────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+/* Dark html behind the parchment body: when iOS bounces past the top or bottom,
+   the revealed strip matches the dark navbar and footer instead of flashing cream */
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; background-color: #251e1a; }
+
+/* Height of the sticky navbar (gold line + 3.5rem bar + border + notch inset);
+   anything sticky below it uses top: var(--nav-h) */
+:root { --nav-h: calc(3.5rem + 3px + env(safe-area-inset-top, 0px)); }
+
+/* Phones: 16px text in form fields stops iOS zooming the page on focus */
+@media (max-width: 767px) {
+  input, select, textarea, .input-islamic { font-size: 16px !important; }
+}
+
+/* Horizontal scrollers without a visible scrollbar */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Pressed feedback on touch */
+.tap { transition: transform 0.15s ease; }
+.tap:active { transform: scale(0.97); }
 
 body {
   background-color: var(--bg);

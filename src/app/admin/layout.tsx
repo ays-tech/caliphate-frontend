@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import Link from 'next/link';
@@ -31,9 +31,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (!loading && !isAdmin) router.push('/auth/login');
   }, [loading, isAdmin]);
 
+  const tabsRef = useRef<HTMLElement>(null);
   useEffect(() => { setSidebarOpen(false); }, [pathname]);
+  // Keep the current section's tab in view
+  useEffect(() => {
+    tabsRef.current?.querySelector('[data-active="true"]')
+      ?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [pathname, loading]);
 
   if (loading || !isAdmin) return null;
+
+  const navItems = NAV.filter(n => !n.superAdminOnly || user?.role === 'SUPER_ADMIN');
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
@@ -60,7 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="h-px bg-gradient-to-r from-transparent via-gold-700 to-transparent" />
 
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        {NAV.filter(n => !n.superAdminOnly || user?.role === 'SUPER_ADMIN').map(item => {
+        {navItems.map(item => {
           const active = isActive(item.href, item.exact);
           return (
             <Link key={item.href} href={item.href}
@@ -132,19 +140,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       )}
 
-      <div className="md:hidden fixed top-14 left-0 right-0 z-40 bg-ink-900 border-b
-        border-ink-800 px-4 h-11 flex items-center gap-3">
-        <button onClick={() => setSidebarOpen(true)}
-          className="text-ink-400 hover:text-ivory p-1.5 rounded-lg hover:bg-ink-800
-            transition-colors">
-          <Menu className="w-5 h-5" />
-        </button>
-        <p className="font-display text-ivory text-xs tracking-widest">
-          {NAV.find(n => isActive(n.href, n.exact))?.label || 'Dashboard'}
-        </p>
-      </div>
+      <div className="md:ml-56 flex-1 min-w-0">
+        {/* Phones: section tabs you can swipe, stuck under the navbar */}
+        <div className="md:hidden sticky z-40 bg-ink-900/95 backdrop-blur-md border-b border-ink-800"
+          style={{ top: 'var(--nav-h)' }}>
+          <div className="flex items-center">
+            <button onClick={() => setSidebarOpen(true)} aria-label="Open admin menu"
+              className="flex-shrink-0 text-ink-300 p-3 active:bg-ink-800 border-r border-ink-800">
+              <Menu className="w-5 h-5" />
+            </button>
+            <nav ref={tabsRef} className="flex gap-1.5 overflow-x-auto no-scrollbar px-2 py-2 snap-x">
+              {navItems.map(item => {
+                const active = isActive(item.href, item.exact);
+                return (
+                  <Link key={item.href} href={item.href} data-active={active}
+                    className={`tap snap-start flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-body whitespace-nowrap transition-colors ${
+                      active
+                        ? 'bg-gradient-to-r from-gold-500 to-gold-700 text-white shadow-glow-gold'
+                        : 'bg-ink-800 text-ink-300'
+                    }`}>
+                    <item.icon className="w-3.5 h-3.5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
 
-      <div className="md:ml-56 flex-1 min-w-0 pt-11 md:pt-0">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-6 pb-24 md:pb-6">
           {children}
         </div>
