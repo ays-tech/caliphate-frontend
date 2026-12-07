@@ -69,16 +69,44 @@ function RotatingQuote() {
   );
 }
 
+// Hero backgrounds, crossfading in turn. `credit` is shown while a photo is
+// up; the conservation photo's CC BY-SA licence requires it.
+const HERO_IMAGES = [
+  // Gobarau Minaret, Katsina. Photo: Derric Evans, public domain (Wikimedia Commons)
+  { src: '/images/hero-gobarau-minaret.jpg', position: 'object-[62%_30%]', credit: null },
+  // First page of Nūr al-albāb by Shehu Usman dan Fodio, from the library's own collection
+  { src: '/images/hero-manuscript.jpg', position: 'object-center', credit: null },
+  // Manuscript conservation in Timbuktu
+  { src: '/images/hero-conservation.jpg', position: 'object-[40%_55%]',
+    // Source: commons.wikimedia.org/wiki/File:Timbuktu_Manuscript_(48522180467).jpg
+    credit: { text: 'Photo: Mark Fischer, CC BY-SA 2.0, via Wikimedia Commons' } },
+];
+const HERO_INTERVAL_MS = 8000;
+
 function MosqueSVG() {
+  const [active, setActive] = useState(0);
+  // The first photo is in the initial HTML; the others load after the page is up
+  const [loadRest, setLoadRest] = useState(false);
+
+  useEffect(() => {
+    setLoadRest(true);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setInterval(() => setActive((i) => (i + 1) % HERO_IMAGES.length), HERO_INTERVAL_MS);
+    return () => clearInterval(t);
+  }, []);
+
+  const credit = HERO_IMAGES[active].credit;
+
   return (
     <div className="absolute inset-0 w-full h-full overflow-hidden">
-      {/* Background Image */}
-      {/* Gobarau Minaret, Katsina. Photo: Derric Evans, public domain (Wikimedia Commons) */}
-      <img
-        src="/images/hero-gobarau-minaret.jpg"
-        className="absolute inset-0 w-full h-full object-cover object-[62%_30%] scale-105"
-        alt=""
-      />
+      {HERO_IMAGES.map((img, i) => (i === 0 || loadRest) && (
+        <img
+          key={img.src}
+          src={img.src}
+          className={`absolute inset-0 w-full h-full object-cover ${img.position} scale-105 transition-opacity duration-[2000ms] ease-in-out ${i === active ? 'opacity-100' : 'opacity-0'}`}
+          alt=""
+        />
+      ))}
 
       {/* Dark Overlay */}
       <div className="absolute inset-0 bg-black/70" />
@@ -99,6 +127,10 @@ function MosqueSVG() {
           }}
         />
       ))}
+
+      {credit && (
+        <p className="absolute bottom-2 right-3 text-[10px] text-white/50 font-body">{credit.text}</p>
+      )}
 
       <style>{`
         @keyframes float {
