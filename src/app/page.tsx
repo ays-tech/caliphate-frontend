@@ -73,10 +73,11 @@ function MosqueSVG() {
   return (
     <div className="absolute inset-0 w-full h-full overflow-hidden">
       {/* Background Image */}
+      {/* Gobarau Minaret, Katsina. Photo: Derric Evans, public domain (Wikimedia Commons) */}
       <img
-        src="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f"
-        className="absolute inset-0 w-full h-full object-cover scale-105"
-        alt="mosque"
+        src="/images/hero-gobarau-minaret.jpg"
+        className="absolute inset-0 w-full h-full object-cover object-[62%_30%] scale-105"
+        alt=""
       />
 
       {/* Dark Overlay */}
