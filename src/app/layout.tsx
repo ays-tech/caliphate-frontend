@@ -7,6 +7,7 @@ import BottomNav from '@/components/layout/BottomNav';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 import Footer from '@/components/layout/Footer';
+import { SITE_URL } from '@/lib/site';
 
 export const viewport: Viewport = {
   themeColor:  '#251e1a',
@@ -16,7 +17,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title:       'CaliphateMakhtaba – Islamic Scholarly Library',
+  metadataBase: new URL(SITE_URL),
+  title:      'CaliphateMakhtaba – Islamic Scholarly Library',
   description: 'A curated digital library preserving the works of Islamic scholars books, manuscripts and volumes for generations to come.',
   manifest:    '/manifest.json',
   icons: {
