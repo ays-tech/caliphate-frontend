@@ -1,11 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/lib/site';
+import { SITE_URL, SERVER_API_URL as API_URL } from '@/lib/site';
 
 // Served at /sitemap.xml. Rebuilt at most once an hour so newly approved
 // books and scholars appear without a redeploy.
 export const revalidate = 3600;
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/+$/, '');
 const PAGE_SIZE = 50;   // the API's maximum page size
 const MAX_PAGES = 200;  // safety cap: 10,000 books
 
