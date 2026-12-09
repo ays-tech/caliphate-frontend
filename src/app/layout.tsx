@@ -7,7 +7,8 @@ import BottomNav from '@/components/layout/BottomNav';
 import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 import Footer from '@/components/layout/Footer';
-import { SITE_URL } from '@/lib/site';
+import { GoogleAnalytics } from '@next/third-parties/google';
+import { SITE_URL, GA_MEASUREMENT_ID } from '@/lib/site';
 
 export const viewport: Viewport = {
   themeColor:  '#251e1a',
@@ -77,6 +78,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PWAInstallBanner />
         </AuthProvider>
       </body>
+      {/* GA4: the initial page_view comes from gtag('config'); client-side route
+          changes are counted by GA4 Enhanced Measurement (browser history events),
+          so no manual page_view is sent here — that would double-count. */}
+      {process.env.NODE_ENV === 'production' && GA_MEASUREMENT_ID && (
+        <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />
+      )}
     </html>
   );
 }

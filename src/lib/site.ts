@@ -3,6 +3,10 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.caliphatemakhtaba.com').replace(/\/+$/, '');
 export const SITE_NAME = 'CaliphateMakhtaba';
 
+// Google Analytics 4 measurement ID. Loaded only in production builds so local
+// development doesn't send hits; set NEXT_PUBLIC_GA_ID to override or "" to disable.
+export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID ?? 'G-6H5GKL5SNP';
+
 // API origin for server-side fetches (sitemap, page metadata)
 export const SERVER_API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
