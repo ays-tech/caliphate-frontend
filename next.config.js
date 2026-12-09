@@ -46,6 +46,12 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Admin screens are client-only components (no metadata export), so
+        // keep them out of search results with a header instead
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
         // Next.js content-hashed chunks — cache for 1 year
         source: '/_next/static/:path*',
         headers: [

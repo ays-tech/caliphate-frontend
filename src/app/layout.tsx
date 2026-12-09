@@ -8,7 +8,40 @@ import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 import PWAInstallBanner from '@/components/PWAInstallBanner';
 import Footer from '@/components/layout/Footer';
 import { GoogleAnalytics } from '@next/third-parties/google';
-import { SITE_URL, GA_MEASUREMENT_ID } from '@/lib/site';
+import JsonLd from '@/components/JsonLd';
+import {
+  SITE_URL, SITE_NAME, SITE_TITLE, SITE_DESCRIPTION, DEFAULT_OG_IMAGE, GOOGLE_SITE_VERIFICATION, GA_MEASUREMENT_ID,
+} from '@/lib/site';
+
+// Site identity for search engines: who publishes the site, and how to search it
+// (lets Google show a sitelinks search box that opens /books?search=…).
+const SITE_SCHEMA = [
+  {
+    '@context':  'https://schema.org',
+    '@type':     'Organization',
+    '@id':       `${SITE_URL}/#organization`,
+    name:        SITE_NAME,
+    alternateName: ['Caliphate Makhtaba', 'مكتبة الخلافة'],
+    url:         SITE_URL,
+    logo:        `${SITE_URL}/icons/web-app-manifest-512x512.png`,
+    description: SITE_DESCRIPTION,
+  },
+  {
+    '@context':  'https://schema.org',
+    '@type':     'WebSite',
+    '@id':       `${SITE_URL}/#website`,
+    name:        SITE_NAME,
+    alternateName: 'Caliphate Makhtaba',
+    url:         SITE_URL,
+    inLanguage:  ['en', 'ar', 'ha', 'ff'],
+    publisher:   { '@id': `${SITE_URL}/#organization` },
+    potentialAction: {
+      '@type':       'SearchAction',
+      target:        { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/books?search={search_term_string}` },
+      'query-input': 'required name=search_term_string',
+    },
+  },
+];
 
 export const viewport: Viewport = {
   themeColor:  '#251e1a',
@@ -19,8 +52,41 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title:      'CaliphateMakhtaba – Islamic Scholarly Library',
-  description: 'A curated digital library preserving the works of Islamic scholars books, manuscripts and volumes for generations to come.',
+  title: {
+    default:  SITE_TITLE,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description:     SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    'Islamic library', 'Sokoto Caliphate', 'Usman dan Fodio', 'Abdullahi dan Fodio', 'Muhammad Bello',
+    'Islamic manuscripts', 'Arabic books', 'Hausa Islamic books', 'Ajami', 'Fulfulde',
+    'Islamic scholars', 'free Islamic books', 'مكتبة الخلافة', 'الشيخ عثمان بن فودي',
+  ],
+  category:    'education',
+  // No site-wide canonical/og:url: each public page sets its own, so an
+  // unknown URL (a 404) never claims to be the home page.
+  openGraph: {
+    type:        'website',
+    siteName:    SITE_NAME,
+    title:       SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale:      'en_US',
+    images:      [DEFAULT_OG_IMAGE],
+  },
+  twitter: {
+    card:        'summary_large_image',
+    title:       SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images:      [DEFAULT_OG_IMAGE.url],
+  },
+  robots: {
+    index:  true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
+  },
+  verification: GOOGLE_SITE_VERIFICATION ? { google: GOOGLE_SITE_VERIFICATION } : undefined,
+  formatDetection: { telephone: false },
   manifest:    '/manifest.json',
   icons: {
     icon: [
@@ -48,6 +114,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap"
           rel="stylesheet"
         />
+        <JsonLd data={SITE_SCHEMA} />
       </head>
       <body className="bg-parchment min-h-dvh">
         <AuthProvider>

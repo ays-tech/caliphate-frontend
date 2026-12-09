@@ -1,7 +1,33 @@
+import type { Metadata } from 'next';
+
 // Canonical public origin. The bare domain redirects to www, so www is the
 // preferred host for sitemaps, robots and absolute metadata URLs.
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.caliphatemakhtaba.com').replace(/\/+$/, '');
 export const SITE_NAME = 'CaliphateMakhtaba';
+export const SITE_TITLE = 'CaliphateMakhtaba – Islamic Scholarly Library';
+export const SITE_DESCRIPTION =
+  'A free digital library preserving the works of the scholars of the Sokoto Caliphate and the wider Islamic tradition: books, manuscripts, audio and video lectures in Arabic, Hausa, English and Fulfulde.';
+
+// Default link-preview image (1200×630 JPEG, kept small for WhatsApp/Facebook).
+// Pages that set their own openGraph block replace the parent's, so they reuse this.
+export const DEFAULT_OG_IMAGE = { url: '/og-image.jpg', width: 1200, height: 630, alt: SITE_TITLE, type: 'image/jpeg' };
+
+/** Title, description, canonical URL and share cards for a static public page. */
+export function pageMetadata(path: string, title: string, description: string): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'website', url: path, title, description,
+      siteName: SITE_NAME, locale: 'en_US', images: [DEFAULT_OG_IMAGE],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: [DEFAULT_OG_IMAGE.url] },
+  };
+}
+
+// Google Search Console HTML-tag verification token (optional)
+export const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
 
 // Google Analytics 4 measurement ID. Loaded only in production builds so local
 // development doesn't send hits; set NEXT_PUBLIC_GA_ID to override or "" to disable.
@@ -10,10 +36,15 @@ export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_ID ?? 'G-6H5GKL5SNP'
 // API origin for server-side fetches (sitemap, page metadata)
 export const SERVER_API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/+$/, '');
 
-/** GET a public API path on the server, cached for an hour; null on any failure. */
-export async function fetchPublic<T = any>(path: string): Promise<T | null> {
+/**
+ * Like fetchPublic, but tells "this record does not exist" (API 404/400) apart
+ * from "the API could not be reached", so pages can return a real 404 for the
+ * first without turning a brief outage into 404s for real books.
+ */
+export async function fetchPublicRecord<T = any>(path: string): Promise<T | null | 'missing'> {
   try {
     const res = await fetch(`${SERVER_API_URL}/api${path}`, { next: { revalidate: 3600 } });
+    if (res.status === 404 || res.status === 400) return 'missing';
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
