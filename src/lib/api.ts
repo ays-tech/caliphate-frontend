@@ -135,6 +135,17 @@ export const usersApi = {
 };
 
 // ── Push ──────────────────────────────────────────────────────────────
+export const settingsApi = {
+  get:    ()          => api.get('/settings'),
+  // Super admin only
+  update: (data: any) => api.put('/settings', data),
+  upload: (kind: 'logo' | 'favicon' | 'share' | 'hero', file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api.post<{ url: string }>(`/settings/upload/${kind}`, fd);
+  },
+};
+
 export const pushApi = {
   getVapidKey: ()          => api.get('/push/vapid-public-key'),
   subscribe:   (sub: any)  => api.post('/push/subscribe', sub),

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail, MessageSquare, BookPlus, AlertCircle, Send, CheckCircle } from 'lucide-react';
-
-const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'contact@lo9in.com';
+import { Mail, MessageSquare, BookPlus, AlertCircle, Send, CheckCircle, MessageCircle, Phone, MapPin } from 'lucide-react';
+import { useSettings } from '@/lib/settings-context';
+import { contactEmail, socialLinks, whatsappLink } from '@/lib/settings';
+import SocialIcon from '@/components/SocialIcon';
 
 const REASONS = [
   { value: 'general',     label: 'General Enquiry' },
@@ -14,14 +15,8 @@ const REASONS = [
   { value: 'other',       label: 'Other' },
 ];
 
-const CONTACTS = [
-  {
-    icon: Mail,
-    arabic: 'البريد الإلكتروني',
-    label: 'Email',
-    value: CONTACT_EMAIL,
-    href: `mailto:${CONTACT_EMAIL}`,
-  },
+// Fixed cards shown after the configured contact details
+const INFO_CARDS = [
   {
     icon: BookPlus,
     arabic: 'إضافة كتاب',
@@ -39,6 +34,18 @@ const CONTACTS = [
 ];
 
 export default function ContactPage() {
+  const settings = useSettings();
+  const { contact } = settings;
+  const CONTACT_EMAIL = contactEmail(settings);
+  const social = socialLinks(settings);
+  // Contact details from Admin → Site settings; blank ones are left out
+  const CONTACTS = [
+    { icon: Mail, arabic: 'البريد الإلكتروني', label: 'Email', value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
+    ...(contact.whatsapp ? [{ icon: MessageCircle, arabic: 'واتساب', label: 'WhatsApp', value: `+${contact.whatsapp}`, href: whatsappLink(contact.whatsapp) }] : []),
+    ...(contact.phone ? [{ icon: Phone, arabic: 'الهاتف', label: 'Phone', value: contact.phone, href: `tel:${contact.phone.replace(/[^\d+]/g, '')}` }] : []),
+    ...(contact.address ? [{ icon: MapPin, arabic: 'العنوان', label: 'Address', value: contact.address, href: null }] : []),
+    ...INFO_CARDS,
+  ];
   const [form, setForm] = useState({ name: '', email: '', reason: '', message: '' });
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
@@ -124,7 +131,8 @@ export default function ContactPage() {
                     <p className="font-arabic text-gold-600 text-sm leading-none mb-0.5">{arabic}</p>
                     <p className="font-display text-ink-900 text-xs tracking-wide mb-1">{label}</p>
                     {href ? (
-                      <a href={href} className="text-xs text-emerald-700 hover:text-emerald-900 font-body transition-colors break-all">
+                      <a href={href} className="text-xs text-emerald-700 hover:text-emerald-900 font-body transition-colors break-all"
+                         {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                         {value}
                       </a>
                     ) : (
@@ -133,6 +141,23 @@ export default function ContactPage() {
                   </div>
                 </div>
               ))}
+
+              {social.length > 0 && (
+                <div className="card p-4">
+                  <p className="font-arabic text-gold-600 text-sm leading-none mb-0.5">تابعونا</p>
+                  <p className="font-display text-ink-900 text-xs tracking-wide mb-3">Follow Us</p>
+                  <ul className="flex flex-wrap gap-2">
+                    {social.map(({ key, label, url }) => (
+                      <li key={key}>
+                        <a href={url} target="_blank" rel="noopener noreferrer me"
+                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-ink-200 text-xs font-body text-ink-700 hover:border-gold-500 hover:text-gold-800 transition-colors">
+                          <SocialIcon name={key} className="w-3.5 h-3.5" /> {label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Hadith */}
               <div className="card p-5 text-center border-l-4 border-gold-400">

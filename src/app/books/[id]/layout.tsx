@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import JsonLd from '@/components/JsonLd';
-import { SITE_NAME, SITE_URL, DEFAULT_OG_IMAGE, fetchPublicRecord, snippet } from '@/lib/site';
+import { getSettings } from '@/lib/settings';
+import { SITE_URL, DEFAULT_OG_IMAGE, fetchPublicRecord, snippet } from '@/lib/site';
 
 // Server-side title, description, link-preview card and schema.org data for each
 // book. The page itself stays a client component; this only adds metadata.
@@ -30,15 +31,16 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 
   const scholar = book.scholar?.name;
   const title   = scholar ? `${book.title} — ${scholar}` : book.title;
+  const { siteName } = (await getSettings()).brand;
   const description = describe(book);
   const url = `/books/${book.id}`;
 
   return {
-    title:       { absolute: `${title} · ${SITE_NAME}` },
+    title:       { absolute: `${title} · ${siteName}` },
     description,
     alternates:  { canonical: url },
     openGraph:   {
-      type: 'book', url, title, description, siteName: SITE_NAME,
+      type: 'book', url, title, description, siteName,
       images: book.coverUrl ? [{ url: book.coverUrl, alt: book.title }] : [DEFAULT_OG_IMAGE],
       ...(scholar ? { authors: [`${SITE_URL}/scholars/${book.scholar.id}`] } : {}),
     },

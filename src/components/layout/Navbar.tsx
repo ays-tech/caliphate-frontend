@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { useSettings } from '@/lib/settings-context';
 import { usePathname } from 'next/navigation';
 import { BookOpen, LayoutDashboard, LogOut, User, ChevronDown, GraduationCap, KeyRound } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
@@ -16,6 +17,7 @@ const NAV = [
 
 export default function Navbar() {
   const { user, logout, isAdmin, isScholar } = useAuth();
+  const { brand } = useSettings();
   const pathname = usePathname();
   const [dropOpen, setDropOpen] = useState(false);
   const dropRef = useRef<HTMLDivElement>(null);
@@ -39,13 +41,18 @@ export default function Navbar() {
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
 
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-gold-400 to-gold-700 flex items-center justify-center shadow-glow-gold">
-            <BookOpen className="w-4 h-4 text-white" strokeWidth={2.5} />
-          </div>
+        <Link href="/" className="flex items-center gap-2.5 group flex-shrink-0" aria-label={`${brand.siteName} home`}>
+          {brand.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.logoUrl} alt="" className="w-8 h-8 rounded-lg object-contain" />
+          ) : (
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-gold-400 to-gold-700 flex items-center justify-center shadow-glow-gold">
+              <BookOpen className="w-4 h-4 text-white" strokeWidth={2.5} />
+            </div>
+          )}
           <div className="hidden sm:block">
-            <p className="font-display text-ivory text-xs tracking-[0.15em] leading-none">CALIPHATE</p>
-            <p className="font-arabic text-gold-400 text-sm leading-none mt-0.5">مكتبة</p>
+            <p className="font-display text-ivory text-xs tracking-[0.15em] leading-none uppercase">{brand.shortName || brand.siteName}</p>
+            <p className="font-arabic text-gold-400 text-sm leading-none mt-0.5" lang="ar">{brand.arabicName}</p>
           </div>
         </Link>
 

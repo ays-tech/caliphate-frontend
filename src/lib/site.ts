@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getSettings } from '@/lib/settings';
 
 // Canonical public origin. The bare domain redirects to www, so www is the
 // preferred host for sitemaps, robots and absolute metadata URLs.
@@ -8,19 +9,26 @@ export const SITE_TITLE = 'CaliphateMakhtaba – Islamic Scholarly Library';
 export const SITE_DESCRIPTION =
   'A free digital library preserving the works of the scholars of the Sokoto Caliphate and the wider Islamic tradition: books, manuscripts, audio and video lectures in Arabic, Hausa, English and Fulfulde.';
 
-// Default link-preview image (1200×630 JPEG, kept small for WhatsApp/Facebook).
-// Pages that set their own openGraph block replace the parent's, so they reuse this.
-export const DEFAULT_OG_IMAGE = { url: '/og-image.jpg', width: 1200, height: 630, alt: SITE_TITLE, type: 'image/jpeg' };
+// Default link-preview image. /share-image serves the image uploaded in Admin →
+// Site settings (cropped to 1200×630), or public/og-image.jpg when there is none,
+// so every page can point at one stable URL. Pages that set their own openGraph
+// block replace the parent's, so they reuse this.
+export const DEFAULT_OG_IMAGE = { url: '/share-image', width: 1200, height: 630, alt: SITE_TITLE, type: 'image/jpeg' };
+
+/** "Name – Tagline", the home page title and the default for every page. */
+export const siteTitleFor = (brand: { siteName: string; tagline: string }) =>
+  brand.tagline ? `${brand.siteName} – ${brand.tagline}` : brand.siteName;
 
 /** Title, description, canonical URL and share cards for a static public page. */
-export function pageMetadata(path: string, title: string, description: string): Metadata {
+export async function pageMetadata(path: string, title: string, description: string): Promise<Metadata> {
+  const { brand } = await getSettings();
   return {
     title,
     description,
     alternates: { canonical: path },
     openGraph: {
       type: 'website', url: path, title, description,
-      siteName: SITE_NAME, locale: 'en_US', images: [DEFAULT_OG_IMAGE],
+      siteName: brand.siteName, locale: 'en_US', images: [DEFAULT_OG_IMAGE],
     },
     twitter: { card: 'summary_large_image', title, description, images: [DEFAULT_OG_IMAGE.url] },
   };

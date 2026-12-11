@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {
   LayoutDashboard, BookOpen, Users, GraduationCap,
   Calendar, Shield, LogOut, ChevronRight, Menu, X,
-  BookMarked, Settings, Bell,
+  BookMarked, Settings, Bell, Palette,
 } from 'lucide-react';
 
 const NAV = [
@@ -18,7 +18,8 @@ const NAV = [
   { href: '/admin/notifications', label: 'Notifications', arabic: 'الإشعارات',   icon: Bell },
   { href: '/admin/moderation',    label: 'Moderation',    arabic: 'المراجعة',    icon: Shield,          superAdminOnly: true },
   { href: '/admin/users',         label: 'Users',         arabic: 'المستخدمون',  icon: Users },
-  { href: '/admin/settings',      label: 'Settings',      arabic: 'الإعدادات',   icon: Settings },
+  { href: '/admin/site',          label: 'Site settings', arabic: 'إعدادات الموقع', icon: Palette,       superAdminOnly: true },
+  { href: '/admin/settings',      label: 'My account',    arabic: 'حسابي',        icon: Settings },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

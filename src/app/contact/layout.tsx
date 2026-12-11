@@ -1,6 +1,6 @@
 import { pageMetadata } from '@/lib/site';
 
-export const metadata = pageMetadata(
+export const generateMetadata = () => pageMetadata(
   '/contact',
   'Contact us',
   'Get in touch with CaliphateMakhtaba to submit a book or manuscript, add a scholar, report an error or ask a question.',

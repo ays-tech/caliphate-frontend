@@ -1,5 +1,7 @@
 'use client';
 
+import { useSettings } from '@/lib/settings-context';
+import { DEFAULT_SETTINGS } from '@/lib/settings';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { booksApi, scholarsApi, eventsApi } from '@/lib/api';
@@ -69,21 +71,13 @@ function RotatingQuote() {
   );
 }
 
-// Hero backgrounds, crossfading in turn. `credit` is shown while a photo is
-// up; the conservation photo's CC BY-SA licence requires it.
-const HERO_IMAGES = [
-  // Gobarau Minaret, Katsina. Photo: Derric Evans, public domain (Wikimedia Commons)
-  { src: '/images/hero-gobarau-minaret.jpg', position: 'object-[62%_30%]', credit: null },
-  // First page of Nūr al-albāb by Shehu Usman dan Fodio, from the library's own collection
-  { src: '/images/hero-manuscript.jpg', position: 'object-center', credit: null },
-  // Manuscript conservation in Timbuktu
-  { src: '/images/hero-conservation.jpg', position: 'object-[40%_55%]',
-    // Source: commons.wikimedia.org/wiki/File:Timbuktu_Manuscript_(48522180467).jpg
-    credit: { text: 'Photo: Mark Fischer, CC BY-SA 2.0, via Wikimedia Commons' } },
-];
-const HERO_INTERVAL_MS = 8000;
-
+// Hero backgrounds, crossfading in turn: photos, credits and timing come from
+// Admin → Site settings. A credit line is shown while its photo is up (the
+// default conservation photo's CC BY-SA licence requires one).
 function MosqueSVG() {
+  const { hero } = useSettings();
+  const slides = hero.slides.length ? hero.slides : DEFAULT_SETTINGS.hero.slides;
+  const intervalMs = Math.max(3, hero.intervalSeconds || 8) * 1000;
   const [active, setActive] = useState(0);
   // The first photo is in the initial HTML; the others load after the page is up
   const [loadRest, setLoadRest] = useState(false);
@@ -91,19 +85,21 @@ function MosqueSVG() {
   useEffect(() => {
     setLoadRest(true);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => setActive((i) => (i + 1) % HERO_IMAGES.length), HERO_INTERVAL_MS);
+    if (slides.length < 2) return;
+    const t = setInterval(() => setActive((i) => (i + 1) % slides.length), intervalMs);
     return () => clearInterval(t);
-  }, []);
+  }, [slides.length, intervalMs]);
 
-  const credit = HERO_IMAGES[active].credit;
+  const credit = slides[active % slides.length]?.credit;
 
   return (
     <div className="absolute inset-0 w-full h-full overflow-hidden">
-      {HERO_IMAGES.map((img, i) => (i === 0 || loadRest) && (
+      {slides.map((img, i) => (i === 0 || loadRest) && (
         <img
-          key={img.src}
-          src={img.src}
-          className={`absolute inset-0 w-full h-full object-cover ${img.position} scale-105 transition-opacity duration-[2000ms] ease-in-out ${i === active ? 'opacity-100' : 'opacity-0'}`}
+          key={`${i}-${img.url}`}
+          src={img.url}
+          style={{ objectPosition: img.position }}
+          className={`absolute inset-0 w-full h-full object-cover scale-105 transition-opacity duration-[2000ms] ease-in-out ${i === active ? 'opacity-100' : 'opacity-0'}`}
           alt=""
         />
       ))}
@@ -129,7 +125,7 @@ function MosqueSVG() {
       ))}
 
       {credit && (
-        <p className="absolute bottom-2 right-3 text-[10px] text-white/50 font-body">{credit.text}</p>
+        <p className="absolute bottom-2 right-3 text-[10px] text-white/50 font-body">{credit}</p>
       )}
 
       <style>{`
@@ -180,6 +176,7 @@ function SkeletonCards({ count = 6, h = 'h-56' }: { count?: number; h?: string }
 
 // ── Page ─────────────────────────────────────────────────────────────
 export default function HomePage() {
+  const { hero, brand } = useSettings();
   const [mostRead,  setMostRead]  = useState<any[]>([]);
   const [recent,   setRecent]    = useState<any[]>([]);
   const [scholars, setScholars]  = useState<any[]>([]);
@@ -252,13 +249,14 @@ export default function HomePage() {
 
           {/* Title */}
           <h1 className="font-display text-4xl sm:text-5xl text-white tracking-wide leading-tight mb-1">
-            CaliphateMakhtaba
+            {hero.heading || brand.siteName}
           </h1>
-          <p className="font-arabic text-yellow-300 text-2xl mb-4">مكتبة الخلافة</p>
-          <p className="text-white/60 text-sm sm:text-base font-body max-w-md mx-auto leading-relaxed mb-8">
-            A curated digital library preserving the works of Islamic scholars —
-            books, manuscripts, and volumes for generations to come.
-          </p>
+          {brand.arabicName && <p className="font-arabic text-yellow-300 text-2xl mb-4" lang="ar">{brand.arabicName}</p>}
+          {hero.subheading && (
+            <p className="text-white/60 text-sm sm:text-base font-body max-w-md mx-auto leading-relaxed mb-8">
+              {hero.subheading}
+            </p>
+          )}
 
           {/* Search */}
           <form onSubmit={handleSearch} className="flex gap-2 max-w-md mx-auto">
