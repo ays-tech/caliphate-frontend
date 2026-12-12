@@ -174,19 +174,8 @@ function SkeletonCards({ count = 6, h = 'h-56' }: { count?: number; h?: string }
   );
 }
 
-// ── Dignitaries (portraits under the events calendar) ────────────────
+// ── Dignitaries (portraits under the events calendar; the Sultan first) ────────────────
 const DIGNITARIES = [
-  {
-    image:     '/images/usman-junaidu.jpg',
-    position:  '62% 15%',
-    honorific: 'His Eminence',
-    name:      'Late Dr. Usman Junaidu OFR',
-    lines: [
-      '12th Waziri of Sokoto',
-      'Senior Counsellor to the Sultan of Sokoto and Distinguished Scholar of the Sokoto Caliphate.',
-    ],
-    period: 'January 1997 to October 2017',
-  },
   {
     image:     '/images/sultan-muhammad-saad.jpg',
     position:  '50% 20%',
@@ -198,6 +187,17 @@ const DIGNITARIES = [
       'The 20th Sultan of Sokoto',
     ],
     period: null,
+  },
+  {
+    image:     '/images/usman-junaidu.jpg',
+    position:  '62% 15%',
+    honorific: 'His Eminence',
+    name:      'Late Dr. Usman Junaidu OFR',
+    lines: [
+      '12th Waziri of Sokoto',
+      'Senior Counsellor to the Sultan of Sokoto and Distinguished Scholar of the Sokoto Caliphate.',
+    ],
+    period: 'January 1997 to October 2017',
   },
 ];
 
