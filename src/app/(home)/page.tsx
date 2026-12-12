@@ -174,6 +174,33 @@ function SkeletonCards({ count = 6, h = 'h-56' }: { count?: number; h?: string }
   );
 }
 
+// ── Dignitaries (portraits under the events calendar) ────────────────
+const DIGNITARIES = [
+  {
+    image:     '/images/usman-junaidu.jpg',
+    position:  '62% 15%',
+    honorific: 'His Eminence',
+    name:      'Late Dr. Usman Junaidu OFR',
+    lines: [
+      '12th Waziri of Sokoto',
+      'Senior Counsellor to the Sultan of Sokoto and Distinguished Scholar of the Sokoto Caliphate.',
+    ],
+    period: 'January 1997 to October 2017',
+  },
+  {
+    image:     '/images/sultan-muhammad-saad.jpg',
+    position:  '50% 20%',
+    honorific: 'His Eminence',
+    name:      'Alhaji Muhammad Sa’ad Abubakar III CFR, mni',
+    lines: [
+      'Sultan of Sokoto',
+      'Mai Martaba Sarkin Musulmi',
+      'The 20th Sultan of Sokoto',
+    ],
+    period: null,
+  },
+];
+
 // ── Page ─────────────────────────────────────────────────────────────
 export default function HomePage() {
   const { hero, brand } = useSettings();
@@ -379,6 +406,37 @@ export default function HomePage() {
               </div>
             </section>
           )}
+
+          {/* Dignitaries */}
+          <section>
+            <div className="divider-ornament text-xl mb-8">&#10022;</div>
+            <div className="grid sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
+              {DIGNITARIES.map((d) => (
+                <figure key={d.name} className="card overflow-hidden flex flex-col">
+                  <div className="aspect-[4/5] overflow-hidden bg-ink-100">
+                    <img
+                      src={d.image}
+                      alt={`${d.honorific} ${d.name}`}
+                      loading="lazy"
+                      style={{ objectPosition: d.position }}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <figcaption className="p-5 text-center flex-1 flex flex-col">
+                    <p className="text-[11px] font-display tracking-[0.2em] text-gold-600 uppercase">{d.honorific}</p>
+                    <h3 className="font-display text-ink-900 text-lg leading-snug mt-1">{d.name}</h3>
+                    <div className="h-px w-12 bg-gold-400/70 mx-auto my-3" />
+                    {d.lines.map((line) => (
+                      <p key={line} className="text-sm text-ink-600 font-body leading-relaxed">{line}</p>
+                    ))}
+                    {d.period && (
+                      <p className="text-xs text-gold-700 font-body mt-3 italic">{d.period}</p>
+                    )}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
 
           {/* CTA banner */}
           <section>
